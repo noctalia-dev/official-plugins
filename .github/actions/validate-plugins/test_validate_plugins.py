@@ -30,10 +30,9 @@ class ProfileTestCase(unittest.TestCase):
 class LauncherPrefixTests(ProfileTestCase):
     def validate_prefix(self, prefix: str) -> list[str]:
         validator = validate_plugins.Validator(Path("/repo"), profile=self.profile)
-        validator.validate_launcher_fields(
+        validator.validate_entries(
             Path("/repo/example/plugin.toml"),
-            "launcher_provider[0]",
-            {"prefix": prefix},
+            {"launcher_provider": [{"prefix": prefix}]},
         )
         return validator.errors
 
@@ -169,44 +168,6 @@ class EnglishProseTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
-class PluginConfigAccessorTests(unittest.TestCase):
-    def test_accepts_universal_accessor(self) -> None:
-        self.assertEqual(
-            validate_plugins.obsolete_config_accessors('local value = noctalia.getConfig("key")'),
-            [],
-        )
-
-    def test_rejects_every_entry_specific_alias(self) -> None:
-        source = "\n".join(
-            [
-                'barWidget.getConfig("one")',
-                'desktopWidget.getConfig("two")',
-                'panel . getConfig("three")',
-                'launcher.getConfig("four")',
-            ]
-        )
-        self.assertEqual(
-            validate_plugins.obsolete_config_accessors(source),
-            [
-                ("barWidget.getConfig", 1),
-                ("desktopWidget.getConfig", 2),
-                ("panel.getConfig", 3),
-                ("launcher.getConfig", 4),
-            ],
-        )
-
-    def test_ignores_comments_and_strings(self) -> None:
-        source = "\n".join(
-            [
-                '-- barWidget.getConfig("comment")',
-                '--[[ panel.getConfig("block comment") ]]',
-                'local text = "launcher.getConfig(\\\"string\\\")"',
-                'local block = [[desktopWidget.getConfig("long string")]]',
-            ]
-        )
-        self.assertEqual(validate_plugins.obsolete_config_accessors(source), [])
-
-
 class ColorRoleTests(unittest.TestCase):
     def problems(self, source: str, plugin_api: object = 43) -> list[str]:
         return validate_plugins.color_role_problems(source, plugin_api)
@@ -270,28 +231,6 @@ class ColorRoleTests(unittest.TestCase):
 
 
 class TranslationKeyTests(ProfileTestCase):
-    def test_accepts_valid_keys(self) -> None:
-        for key in (
-            "settings.translation_language.label",
-            "settings.translation_language.options.zh-hans",
-            "settings.translation_language.options.en",
-            "a.b-c.d_e.f0",
-        ):
-            with self.subTest(key=key):
-                self.assertTrue(validate_plugins.is_valid_translation_key(key))
-
-    def test_rejects_invalid_keys(self) -> None:
-        for key in (
-            "settings.options.zh-Hans",  # uppercase segment
-            "settings.options.zh-Hant",
-            "settings.Label",
-            "settings._leading",  # leading underscore in a segment
-            "settings..options",  # empty segment
-            "",
-        ):
-            with self.subTest(key=key):
-                self.assertFalse(validate_plugins.is_valid_translation_key(key))
-
     def test_rejects_dotted_json_object_keys(self) -> None:
         # A flat dotted key is what the i18n platform expands into nested objects; the JSON
         # source must nest instead, so an object key with a dot is invalid.
@@ -335,25 +274,6 @@ class TranslationKeyTests(ProfileTestCase):
 
     def test_accepts_valid_json_keys(self) -> None:
         self.assertEqual(self.validate_keys({"settings": {"options": {"zh-hans": "Simplified"}}}), [])
-
-    def validate_reference(self, label_key: object) -> list[str]:
-        validator = validate_plugins.Validator(Path("/repo"), profile=self.profile)
-        validator.validate_translation_key(
-            Path("/repo/example/plugin.toml"),
-            {label_key: "x"} if isinstance(label_key, str) else {},
-            "setting[0]",
-            "label_key",
-            label_key,
-        )
-        return validator.errors
-
-    def test_rejects_badly_formatted_reference(self) -> None:
-        errors = self.validate_reference("settings.options.zh-Hans")
-        self.assertEqual(len(errors), 1)
-        self.assertIn("is not a valid translation key", errors[0])
-
-    def test_accepts_well_formatted_existing_reference(self) -> None:
-        self.assertEqual(self.validate_reference("settings.options.zh-hans"), [])
 
 
 class ReadmeTests(ProfileTestCase):
@@ -449,248 +369,6 @@ Configure the update interval in plugin settings.
             any("## Requirements" in error for error in self.validate_readme(without_requirements))
         )
         self.assertTrue(any("## Settings" in error for error in self.validate_readme(without_settings)))
-
-
-class SettingTypeTests(ProfileTestCase):
-    TRANSLATIONS = {"settings": {"value": {"label": "Value"}}}
-
-    def validate_setting(self, setting: dict, plugin_api: object = 6) -> list[str]:
-        validator = validate_plugins.Validator(Path("/repo"), profile=self.profile)
-        validator.validate_settings(
-            Path("/repo/example/plugin.toml"),
-            self.TRANSLATIONS,
-            [{"key": "value", "label_key": "settings.value.label", **setting}],
-            "setting",
-            plugin_api,
-        )
-        return validator.errors
-
-    def test_accepts_each_supported_setting_type(self) -> None:
-        for setting_type, default in {
-            "string": "",
-            "string_list": ["one", "two"],
-            "string_map": {"output": "monitor"},
-            "bool": False,
-            "int": 1,
-            "double": 0.5,
-            "file": "",
-            "folder": "",
-            "glyph": "widgets",
-            "color": "#ffffff",
-            "select": "one",
-        }.items():
-            with self.subTest(setting_type=setting_type):
-                setting = {"type": setting_type, "default": default}
-                if setting_type == "select":
-                    setting["options"] = [{"value": "one", "label_key": "settings.value.label"}]
-                self.assertEqual(self.validate_setting(setting), [])
-
-    def test_rejects_unsupported_setting_type(self) -> None:
-        errors = self.validate_setting({"type": "number", "default": 1})
-        self.assertTrue(any("unsupported setting type 'number'" in error for error in errors))
-
-    def test_accepts_double_with_numeric_bounds(self) -> None:
-        self.assertEqual(
-            self.validate_setting(
-                {"type": "double", "default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}
-            ),
-            [],
-        )
-
-    def test_rejects_invalid_double_default(self) -> None:
-        errors = self.validate_setting({"type": "double", "default": "fast"})
-        self.assertTrue(any("default must be a finite number" in error for error in errors))
-
-    def test_rejects_invalid_double_range(self) -> None:
-        errors = self.validate_setting(
-            {"type": "double", "default": 0.5, "min": 1.0, "max": 0.0}
-        )
-        self.assertTrue(any("min must be less than or equal to max" in error for error in errors))
-
-    def test_accepts_string_map(self) -> None:
-        self.assertEqual(
-            self.validate_setting(
-                {"type": "string_map", "default": {"eDP-1": "laptop", "DP-1": "monitor"}}
-            ),
-            [],
-        )
-
-    def test_rejects_non_string_map_value(self) -> None:
-        errors = self.validate_setting({"type": "string_map", "default": {"eDP-1": 1}})
-        self.assertTrue(any("default.eDP-1 must be a string" in error for error in errors))
-
-    def test_string_map_requires_plugin_api_6(self) -> None:
-        errors = self.validate_setting({"type": "string_map", "default": {}}, plugin_api=5)
-        self.assertTrue(any("string_map requires plugin_api >= 6" in error for error in errors))
-
-    def test_accepts_secret_string(self) -> None:
-        self.assertEqual(self.validate_setting({"type": "string", "default": "", "secret": True}, plugin_api=47), [])
-
-    def test_secret_requires_plugin_api_47(self) -> None:
-        errors = self.validate_setting({"type": "string", "secret": True}, plugin_api=46)
-        self.assertTrue(any("secret requires plugin_api >= 47" in error for error in errors))
-
-    def test_rejects_secret_on_non_string_type(self) -> None:
-        errors = self.validate_setting({"type": "int", "default": 1, "secret": True}, plugin_api=47)
-        self.assertTrue(any("secret is only valid for" in error for error in errors))
-
-
-class WidgetActionsTests(ProfileTestCase):
-    def validate_actions(self, entry: dict, plugin_api: object = 14) -> list[str]:
-        validator = validate_plugins.Validator(Path("/repo"), profile=self.profile)
-        validator.validate_widget_fields(
-            Path("/repo/example/plugin.toml"),
-            "widget[0]",
-            entry,
-            plugin_api,
-        )
-        return validator.errors
-
-    def test_accepts_every_gesture(self) -> None:
-        actions = {gesture: "volume-mute" for gesture in validate_plugins.WIDGET_GESTURES}
-        self.assertEqual(self.validate_actions({"actions": actions}), [])
-
-    def test_accepts_exec_and_none(self) -> None:
-        self.assertEqual(
-            self.validate_actions({"actions": {"middle": "exec playerctl pause", "right": "none"}}),
-            [],
-        )
-
-    def test_entry_without_actions_is_fine(self) -> None:
-        self.assertEqual(self.validate_actions({"id": "bar"}), [])
-
-    def test_rejects_unknown_gesture(self) -> None:
-        self.assertNotEqual(self.validate_actions({"actions": {"ctrl+left": "volume-mute"}}), [])
-
-    def test_rejects_non_table(self) -> None:
-        self.assertNotEqual(self.validate_actions({"actions": "volume-mute"}), [])
-
-    def test_rejects_non_string_action(self) -> None:
-        self.assertNotEqual(self.validate_actions({"actions": {"middle": 42}}), [])
-
-    def test_rejects_empty_action(self) -> None:
-        self.assertNotEqual(self.validate_actions({"actions": {"middle": ""}}), [])
-
-    def test_rejects_bare_exec(self) -> None:
-        self.assertNotEqual(self.validate_actions({"actions": {"middle": "exec"}}), [])
-
-    def test_requires_plugin_api_14(self) -> None:
-        errors = self.validate_actions({"actions": {"middle": "volume-mute"}}, plugin_api=13)
-        self.assertTrue(any("plugin_api >= 14" in error for error in errors))
-
-
-
-class PanelLayerTests(ProfileTestCase):
-    def validate_layer(self, entry: dict, plugin_api: object = 30) -> list[str]:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            plugin_dir = root / "example"
-            plugin_dir.mkdir()
-            (plugin_dir / "panel.luau").write_text("", encoding="utf-8")
-            validator = validate_plugins.Validator(root, profile=self.profile)
-            validator.validate_entries(
-                plugin_dir / "plugin.toml",
-                {
-                    "plugin_api": plugin_api,
-                    "panel": [{"id": "panel", "entry": "panel.luau", **entry}],
-                },
-                {},
-            )
-            return validator.errors
-
-    def test_accepts_supported_layers_from_api_30(self) -> None:
-        for api in (30, 31):
-            for layer in ("top", "overlay"):
-                with self.subTest(api=api, layer=layer):
-                    self.assertEqual(self.validate_layer({"layer": layer}, api), [])
-
-    def test_rejects_layer_below_api_30_or_invalid_api(self) -> None:
-        for api in (29, None, "30", True):
-            with self.subTest(api=api):
-                errors = self.validate_layer({"layer": "overlay"}, api)
-                self.assertTrue(any("requires plugin_api >= 30" in error for error in errors))
-
-    def test_accepts_follow_from_api_49(self) -> None:
-        self.assertEqual(self.validate_layer({"layer": "follow"}, 49), [])
-
-    def test_rejects_follow_below_api_49(self) -> None:
-        self.assertEqual(
-            self.validate_layer({"layer": "follow"}, 48),
-            ['example/plugin.toml: panel[0]: layer "follow" requires plugin_api >= 49'],
-        )
-
-    def test_rejects_invalid_layers_and_types(self) -> None:
-        for layer in ("background", "bottom", "Overlay", "", 1, True, [], {}):
-            with self.subTest(layer=layer):
-                errors = self.validate_layer({"layer": layer})
-                self.assertTrue(any("layer must be one of:" in error for error in errors))
-
-    def test_layer_remains_optional_on_older_api(self) -> None:
-        self.assertEqual(self.validate_layer({}, 29), [])
-
-
-class PanelContentHeightTests(ProfileTestCase):
-    def validate_panel(self, entry: dict, plugin_api: object = 42) -> list[str]:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            plugin_dir = root / "example"
-            plugin_dir.mkdir()
-            (plugin_dir / "panel.luau").write_text("", encoding="utf-8")
-            validator = validate_plugins.Validator(root, profile=self.profile)
-            validator.validate_entries(
-                plugin_dir / "plugin.toml",
-                {"plugin_api": plugin_api, "panel": [{"id": "panel", "entry": "panel.luau", **entry}]},
-                {},
-            )
-            return validator.errors
-
-    def test_accepts_content_height_from_api_42(self) -> None:
-        for api in (42, 43):
-            for placement in ("floating", "attached"):
-                with self.subTest(api=api, placement=placement):
-                    self.assertEqual(self.validate_panel(
-                        {"height": "content", "max_height": 560, "placement": placement}, api), [])
-
-    def test_rejects_content_height_below_api_42(self) -> None:
-        for api in (41, None, "42", True):
-            with self.subTest(api=api):
-                errors = self.validate_panel({"height": "content", "max_height": 560}, api)
-                self.assertTrue(any("requires plugin_api >= 42" in error for error in errors))
-
-    def test_requires_max_height_for_content(self) -> None:
-        errors = self.validate_panel({"height": "content"})
-        self.assertTrue(any("requires max_height" in error for error in errors))
-
-    def test_rejects_invalid_max_height(self) -> None:
-        for value in (0, -1, True, "560", [], {}, float("inf"), float("nan")):
-            with self.subTest(value=value):
-                errors = self.validate_panel({"height": "content", "max_height": value})
-                self.assertTrue(any("max_height must be a positive number" in error for error in errors))
-
-    def test_rejects_max_height_without_content_height(self) -> None:
-        for height in (None, 300, "fill"):
-            with self.subTest(height=height):
-                entry = {"max_height": 560}
-                if height is not None:
-                    entry["height"] = height
-                errors = self.validate_panel(entry)
-                self.assertTrue(any('max_height requires height = "content"' in error for error in errors))
-
-    def test_rejects_content_width(self) -> None:
-        errors = self.validate_panel({"width": "content"})
-        self.assertTrue(any('width must be a positive number or "fill"' in error for error in errors))
-
-    def test_rejects_persistent_content_height(self) -> None:
-        errors = self.validate_panel({"height": "content", "max_height": 560, "persistent": True})
-        self.assertTrue(any('not supported with persistent = true' in error for error in errors))
-
-    def test_preserves_numeric_and_fill_extents(self) -> None:
-        for extent in (300, 300.5, "fill"):
-            with self.subTest(extent=extent):
-                self.assertEqual(self.validate_panel({"width": extent, "height": extent}, 13), [])
-        errors = self.validate_panel({"width": "fill", "height": "content", "max_height": 560,
-                                      "placement": "attached"})
-        self.assertTrue(any('"fill" requires placement = "floating"' in error for error in errors))
 
 
 class PluginFileCountTests(unittest.TestCase):
@@ -845,78 +523,6 @@ class GitObjectTests(unittest.TestCase):
         self.assertEqual(exit_code, 1)
 
 
-class LayerEntryTests(ProfileTestCase):
-    def validate_layer(self, entry: dict, plugin_api: object = 36) -> list[str]:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            plugin = root / "example"
-            plugin.mkdir()
-            (plugin / "layer.luau").write_text("", encoding="utf-8")
-            validator = validate_plugins.Validator(root, profile=self.profile)
-            validator.validate_entries(
-                plugin / "plugin.toml",
-                {
-                    "plugin_api": plugin_api,
-                    "layer": [{"id": "background", "entry": "layer.luau", **entry}],
-                },
-                {},
-            )
-            return validator.errors
-
-    def test_accepts_defaults_and_all_layer_fields(self) -> None:
-        self.assertEqual(self.validate_layer({}), [])
-        for layer in ("background", "bottom", "top", "overlay"):
-            for keyboard in ("none", "on_demand", "exclusive"):
-                with self.subTest(layer=layer, keyboard=keyboard):
-                    self.assertEqual(self.validate_layer({
-                        "layer": layer,
-                        "keyboard": keyboard,
-                        "anchors": ["top", "right", "bottom", "left"],
-                        "width": 0,
-                        "height": 65536,
-                        "margins": {"top": -1.5, "right": 0, "bottom": 2, "left": 3},
-                        "exclusive_zone": "auto",
-                        "click_through": True,
-                        "output": "eDP-1",
-                    }), [])
-
-    def test_requires_api_36(self) -> None:
-        for api in (35, None, "36", True):
-            with self.subTest(api=api):
-                errors = self.validate_layer({}, api)
-                self.assertTrue(any("layer requires plugin_api >= 36" in error for error in errors))
-
-    def test_rejects_invalid_enums_and_types(self) -> None:
-        for field, values in {
-            "layer": ("follow", "Overlay", "", 1, True, [], {}),
-            "keyboard": ("on-demand", "", 1, True, [], {}),
-            "anchors": ("top", [1], [""], ["center"], ["top", "top"]),
-            "margins": (1, [], {"center": 0}, {"top": True}, {"left": float("nan")}),
-            "click_through": (0, "true", [], {}),
-            "output": ("", " ", 1, False, [], {}),
-            "exclusive_zone": (-2, 1.5, True, "AUTO", [], {}),
-        }.items():
-            for value in values:
-                with self.subTest(field=field, value=value):
-                    self.assertTrue(self.validate_layer({field: value}))
-
-    def test_rejects_invalid_dimensions(self) -> None:
-        for field in ("width", "height"):
-            for value in (-1, 65537, True, "fill", [], {}, float("inf"), float("nan")):
-                with self.subTest(field=field, value=value):
-                    errors = self.validate_layer({field: value})
-                    self.assertTrue(any(f"{field} must be a number from 0 to 65536" in error for error in errors))
-
-    def test_accepts_empty_anchors_and_integer_exclusive_zones(self) -> None:
-        for zone in (-1, 0, 100):
-            with self.subTest(zone=zone):
-                self.assertEqual(self.validate_layer({"anchors": [], "exclusive_zone": zone}), [])
-
-    def test_rejects_unknown_fields_and_missing_entry_files(self) -> None:
-        self.assertTrue(any("unknown field 'setting'" in error for error in self.validate_layer({"setting": []})))
-        self.assertTrue(any("does not exist" in error for error in self.validate_layer({"entry": "missing.luau"})))
-
-
 class RepositoryBehaviorTests(ProfileTestCase):
     MANIFEST = """id = "me/example"
 name = "Example"
@@ -990,10 +596,6 @@ Add the widget to your bar.
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Validated 1 plugin manifest(s).", result.stdout)
 
-    def test_common_manifest_schema_is_enforced(self) -> None:
-        (self.plugin / "plugin.toml").write_text(self.MANIFEST + '\nunknown = true\n', encoding="utf-8")
-        self.assert_rejected("unknown field 'unknown'")
-
     def test_readme_structure_is_required_for_both_profiles(self) -> None:
         (self.plugin / "README.md").write_text("# Example\n", encoding="utf-8")
         self.assert_rejected("missing required '## Usage' section")
@@ -1050,8 +652,8 @@ Add the widget to your bar.
         self.assert_rejected("invalid translation key format")
 
     def test_luau_api_rules_are_shared(self) -> None:
-        (self.plugin / "widget.luau").write_text('barWidget.getConfig("value")', encoding="utf-8")
-        self.assert_rejected("was removed; use noctalia.getConfig")
+        (self.plugin / "widget.luau").write_text('ui.box({ fill = "surface_variant" })', encoding="utf-8")
+        self.assert_rejected("was retired")
 
     def test_symlink_rule_is_shared(self) -> None:
         (self.plugin / "linked.luau").symlink_to("widget.luau")

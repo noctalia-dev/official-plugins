@@ -45,8 +45,9 @@ delete local locale files that are absent from the export. Review the resulting 
 
 The canonical validator, dependencies, and tests live in `.github/actions/validate-plugins`. Both this repository
 and community-plugins use that composite action, selecting `official` and `community` profiles respectively.
-The common manifest schema is shared; English description/README policy, file-count limits, and Git-object checks
-are community-only. Both profiles support layer entries from plugin API 36 onward.
+The manifest schema is checked by `noctalia plugins lint`; this validator keeps repository policy only (required
+fields, tags, ids, files, thumbnails, README and translation-key rules). English description/README policy,
+file-count limits, and Git-object checks are community-only.
 
 From this repository's root with Python 3.11 or newer installed, run:
 

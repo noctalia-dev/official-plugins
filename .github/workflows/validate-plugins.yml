@@ -23,6 +23,20 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    # The shell's own manifest parser is the schema; the Arch package tracks releases.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Noctalia
+        run: pacman -Syu --noconfirm --needed git noctalia
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Lint plugins
+        run: noctalia plugins lint .
+
   validate:
     runs-on: ubuntu-latest
     steps:
