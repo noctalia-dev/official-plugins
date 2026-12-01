@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stream a Wallhaven preview with a draggable monitor-aspect crop box.
+"""Stream a Wallhaven preview with a draggable, resizable monitor-aspect crop box.
 
 The shell sends pointer positions through panel.luau as a small JSON state file;
 this process redraws the overlay and serves the RGBA frames over Noctalia's
@@ -44,6 +44,25 @@ def as_float(value: object, default: float = 0.0) -> float:
     except (TypeError, ValueError):
         return default
     return number if math.isfinite(number) else default
+
+
+def as_rect(
+    value: object, image_width: int, image_height: int
+) -> tuple[float, float, float, float] | None:
+    """Validate the panel's source-pixel crop rect, in image coordinates."""
+    if not isinstance(value, list) or len(value) != 4:
+        return None
+    try:
+        x, y, width, height = (float(part) for part in value)
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(part) for part in (x, y, width, height)):
+        return None
+    width = clamp(width, 1.0, float(image_width))
+    height = clamp(height, 1.0, float(image_height))
+    x = clamp(x, 0.0, float(image_width) - width)
+    y = clamp(y, 0.0, float(image_height) - height)
+    return x, y, width, height
 
 
 def identify(path: Path) -> tuple[int, int]:
@@ -288,28 +307,34 @@ def make_frame(
     if not state.get("fit", True):
         return base
 
-    monitor_width = as_float(state.get("monitorWidth"))
-    monitor_height = as_float(state.get("monitorHeight"))
-    if monitor_width <= 0 or monitor_height <= 0:
-        monitor_width, monitor_height = display_width, display_height
-
-    scale = min(1.0, image_width / monitor_width, image_height / monitor_height)
     display_scale = display_width / image_width
-    box_width = monitor_width * scale * display_scale
-    box_height = monitor_height * scale * display_scale
-    box_width = max(1.0, min(box_width, float(display_width)))
-    box_height = max(1.0, min(box_height, float(display_height)))
+    rect = as_rect(state.get("rect"), image_width, image_height)
+    if rect is not None:
+        # The panel sends the exact source-pixel rect Apply crops. Projecting
+        # that rect keeps the outline and the saved wallpaper in lockstep.
+        left = display_x + rect[0] * display_scale
+        top = display_y + rect[1] * display_scale
+        box_width = rect[2] * display_scale
+        box_height = rect[3] * display_scale
+    else:
+        monitor_width = as_float(state.get("monitorWidth"))
+        monitor_height = as_float(state.get("monitorHeight"))
+        if monitor_width <= 0 or monitor_height <= 0:
+            monitor_width, monitor_height = display_width, display_height
+        scale = min(1.0, image_width / monitor_width, image_height / monitor_height)
+        box_width = monitor_width * scale * display_scale
+        box_height = monitor_height * scale * display_scale
+        left = display_x + clamp(as_float(state.get("cx"), 0.5), 0.0, 1.0) * display_width - box_width / 2
+        top = display_y + clamp(as_float(state.get("cy"), 0.5), 0.0, 1.0) * display_height - box_height / 2
 
-    center_x = display_x + clamp(as_float(state.get("cx"), 0.5), 0.0, 1.0) * display_width
-    center_y = display_y + clamp(as_float(state.get("cy"), 0.5), 0.0, 1.0) * display_height
-    x0 = round(center_x - box_width / 2)
-    y0 = round(center_y - box_height / 2)
-    x0 = max(0, max(display_x, min(x0, display_x + display_width - round(box_width))))
-    y0 = max(0, max(display_y, min(y0, display_y + display_height - round(box_height))))
-    x0 = min(x0, width - 1)
-    y0 = min(y0, height - 1)
-    x1 = max(x0 + 1, min(width, x0 + round(box_width)))
-    y1 = max(y0 + 1, min(height, y0 + round(box_height)))
+    x0 = round(left)
+    y0 = round(top)
+    x1 = round(left + box_width)
+    y1 = round(top + box_height)
+    x0 = max(0, min(x0, width - 1))
+    y0 = max(0, min(y0, height - 1))
+    x1 = max(x0 + 1, min(width, x1))
+    y1 = max(y0 + 1, min(height, y1))
 
     frame = bytearray(base)
     for y in range(height):

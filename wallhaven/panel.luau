@@ -21,6 +21,8 @@ local TILE_LABEL_FONT = 11
 local PREVIEW_HEIGHT = 640 -- what the panel leaves between its header and the preview buttons
 local PREVIEW_PROGRESS_MS = 100
 local PREVIEW_PROGRESS_WIDTH = 240
+local CROP_MIN_SIZE_PX = 128 -- smallest crop width the wheel can reach on screen
+local CROP_WHEEL_STEP_PX = 24 -- on-screen px per wheel notch (and per arrow key)
 local CROP_PRODUCER_START_GRACE_MS = 30000 -- a large image can take a while to decode
 
 local closeButton = true
@@ -41,6 +43,11 @@ local applying = false
 local fitEnabled = false
 local cropX = 0.5
 local cropY = 0.5
+local cropZoom = 1 -- 1 = the default fit-to-image crop; below/above it resize the box
+local cropAdjusted = false -- true after the wheel, the arrows or a drag changed the crop
+local cropPointerX = 0.5 -- last hover position, in image coordinates
+local cropPointerY = 0.5
+local cropPointerKnown = false
 local cropDragX = 0
 local cropDragY = 0
 local cropDragging = false
@@ -726,7 +733,8 @@ local function cropBoxNormalized()
     return nil
   end
   local scale = math.min(1, imageWidth / monitorWidth, imageHeight / monitorHeight)
-  return (monitorWidth * scale) / imageWidth, (monitorHeight * scale) / imageHeight
+  local zoom = math.max(0, cropZoom)
+  return (monitorWidth * scale * zoom) / imageWidth, (monitorHeight * scale * zoom) / imageHeight
 end
 
 local function clampCropCenter()
@@ -748,9 +756,12 @@ local function cropRect()
   if imageWidth == nil or imageHeight == nil or monitorWidth == nil or monitorHeight == nil then
     return nil
   end
-  local scale = math.min(1, imageWidth / monitorWidth, imageHeight / monitorHeight)
-  local width = math.floor(monitorWidth * scale + 0.5)
-  local height = math.floor(monitorHeight * scale + 0.5)
+  local boxWidth, boxHeight = cropBoxNormalized()
+  if boxWidth == nil then
+    return nil
+  end
+  local width = math.floor(boxWidth * imageWidth + 0.5)
+  local height = math.floor(boxHeight * imageHeight + 0.5)
   width = math.max(1, math.min(width, imageWidth))
   height = math.max(1, math.min(height, imageHeight))
   local x = math.floor(cropX * imageWidth - width / 2 + 0.5)
@@ -758,6 +769,50 @@ local function cropRect()
   x = math.max(0, math.min(x, imageWidth - width))
   y = math.max(0, math.min(y, imageHeight - height))
   return x, y, width, height, monitorWidth, monitorHeight
+end
+
+-- On-screen width of the crop at its default fit size. The wheel works in
+-- on-screen pixels, so the zoom factor is derived from this width.
+local function cropDefaultDisplayWidth()
+  local imageWidth, imageHeight = previewImageW, previewImageH
+  local monitorWidth, monitorHeight = focusedOutputSize()
+  local _, _, displayWidth = cropImageRect()
+  if imageWidth == nil or imageHeight == nil or monitorWidth == nil or monitorHeight == nil or displayWidth == nil then
+    return nil
+  end
+  local scale = math.min(1, imageWidth / monitorWidth, imageHeight / monitorHeight)
+  return ((monitorWidth * scale) / imageWidth) * displayWidth
+end
+
+-- Widest monitor-aspect box that still fits inside the preview area.
+local function cropMaxDisplayWidth()
+  local monitorWidth, monitorHeight = focusedOutputSize()
+  local _, _, displayWidth, displayHeight = cropImageRect()
+  local defaultDisplayWidth = cropDefaultDisplayWidth()
+  if monitorWidth == nil or monitorHeight == nil or displayWidth == nil or displayHeight == nil
+      or defaultDisplayWidth == nil then
+    return nil
+  end
+  local available = math.min(displayWidth, displayHeight * (monitorWidth / monitorHeight))
+  -- Rounding can put the default box a fraction of a pixel past the fitted
+  -- preview; never make the default itself unreachable.
+  return math.max(defaultDisplayWidth, available)
+end
+
+local function cropSizeText()
+  local _, _, width, height = cropRect()
+  if width == nil or height == nil then
+    return ""
+  end
+  return tr("preview_fit_size", { width = width, height = height })
+end
+
+local function cropPointerInBox(x, y)
+  local boxWidth, boxHeight = cropBoxNormalized()
+  if boxWidth == nil then
+    return false
+  end
+  return math.abs(x - cropX) <= boxWidth / 2 and math.abs(y - cropY) <= boxHeight / 2
 end
 
 local function cropDirectory()
@@ -799,16 +854,75 @@ local function writeCropState()
   end
   noctalia.mkdirAll(cropDirectory())
   local monitorWidth, monitorHeight = focusedOutputSize()
+  -- Send the exact source-pixel rect Apply will crop, so the overlay drawn by
+  -- the helper and the saved wallpaper cannot disagree.
+  local rectX, rectY, rectWidth, rectHeight = cropRect()
+  local cropPixels = nil
+  if rectX ~= nil then
+    cropPixels = { rectX, rectY, rectWidth, rectHeight }
+  end
   local data = noctalia.json.encode({
     fit = fitEnabled,
     cx = cropX,
     cy = cropY,
+    rect = cropPixels,
     monitorWidth = monitorWidth or 0,
     monitorHeight = monitorHeight or 0,
   })
   if data ~= nil then
     noctalia.writeFile(cropStatePath(), data)
   end
+end
+
+-- Resize the crop by `steps` notches, keeping the image point under the
+-- pointer (or the crop center for keyboard input) fixed. Returns true when the
+-- size actually changed; a no-op at the clamp limits still consumes the event.
+local function resizeCrop(steps, anchorAtCenter)
+  local defaultDisplayWidth = cropDefaultDisplayWidth()
+  local maxDisplayWidth = cropMaxDisplayWidth()
+  if defaultDisplayWidth == nil or maxDisplayWidth == nil then
+    return false
+  end
+  local currentDisplayWidth = defaultDisplayWidth * cropZoom
+  local minDisplayWidth = math.min(CROP_MIN_SIZE_PX, maxDisplayWidth)
+  local targetDisplayWidth = clamp(currentDisplayWidth + CROP_WHEEL_STEP_PX * steps, minDisplayWidth, maxDisplayWidth)
+  if math.abs(targetDisplayWidth - currentDisplayWidth) < 0.01 then
+    return false
+  end
+  local oldBoxWidth, oldBoxHeight = cropBoxNormalized()
+  local anchorX, anchorY = 0.5, 0.5
+  local hasAnchor = false
+  if not anchorAtCenter and cropPointerKnown and oldBoxWidth ~= nil
+      and math.abs(cropPointerX - cropX) <= oldBoxWidth / 2
+      and math.abs(cropPointerY - cropY) <= oldBoxHeight / 2 then
+    anchorX = clamp((cropPointerX - (cropX - oldBoxWidth / 2)) / oldBoxWidth, 0, 1)
+    anchorY = clamp((cropPointerY - (cropY - oldBoxHeight / 2)) / oldBoxHeight, 0, 1)
+    hasAnchor = true
+  end
+  cropZoom = targetDisplayWidth / defaultDisplayWidth
+  local newBoxWidth, newBoxHeight = cropBoxNormalized()
+  if newBoxWidth == nil then
+    return false
+  end
+  if hasAnchor then
+    cropX = cropPointerX + (0.5 - anchorX) * newBoxWidth
+    cropY = cropPointerY + (0.5 - anchorY) * newBoxHeight
+  end
+  clampCropCenter()
+  cropAdjusted = true
+  writeCropState()
+  render()
+  return true
+end
+
+local function resetCrop()
+  cropZoom = 1
+  cropAdjusted = false
+  cropX = 0.5
+  cropY = 0.5
+  clampCropCenter()
+  writeCropState()
+  render()
 end
 
 local function stopCropProducer()
@@ -889,6 +1003,8 @@ function onCropDown(normX, normY)
   if x == nil then
     return
   end
+  cropPointerX, cropPointerY = x, y
+  cropPointerKnown = true
   local boxWidth, boxHeight = cropBoxNormalized()
   if boxWidth ~= nil
       and math.abs(x - cropX) <= boxWidth / 2
@@ -901,31 +1017,83 @@ function onCropDown(normX, normY)
     cropX = clamp(x, 0, 1)
     cropY = clamp(y, 0, 1)
     clampCropCenter()
+    cropAdjusted = true
     writeCropState()
   end
   cropDragging = true
 end
 
 function onCropMove(normX, normY)
-  if not cropDragging or not fitEnabled then
+  if not fitEnabled then
     return
   end
   local x, y = pointerToImage(normX, normY)
   if x == nil then
     return
   end
+  cropPointerX, cropPointerY = x, y
+  cropPointerKnown = true
+  if not cropDragging then
+    return
+  end
   cropX = clamp(x + cropDragX, 0, 1)
   cropY = clamp(y + cropDragY, 0, 1)
   clampCropCenter()
+  cropAdjusted = true
   writeCropState()
 end
 
 function onCropUp(_normX, _normY)
   cropDragging = false
+  -- Pointer moves only update the overlay; rebuild once on release so the size
+  -- label and Reset button reflect the final rect.
+  if cropAdjusted then
+    render()
+  end
 end
 
 function onCropCancel()
   cropDragging = false
+end
+
+-- Wheel over the crop box. The pixel stream owns the wheel while Fit is on,
+-- so this also prevents the panel around the preview from scrolling.
+function onCropScroll(_dx, dy)
+  if not fitEnabled or not cropPointerKnown then
+    return
+  end
+  if not cropPointerInBox(cropPointerX, cropPointerY) then
+    return
+  end
+  local delta = tonumber(dy)
+  if delta == nil or delta ~= delta or delta == 0 then
+    return
+  end
+  -- The host reports whole detents and positive means down, so scrolling up
+  -- grows the box (the label confirms the new size).
+  local steps = -delta
+  steps = if steps > 0 then math.floor(steps) else math.ceil(steps)
+  if steps == 0 then
+    return
+  end
+  resizeCrop(clamp(steps, -24, 24), false)
+end
+
+-- Keyboard equivalent: arrows resize while the crop preview has focus.
+function onCropKey(chord, pressed)
+  if pressed ~= "true" or not fitEnabled then
+    return
+  end
+  local key = string.lower(chord)
+  local steps = 0
+  if key == "up" or key == "right" then
+    steps = 1
+  elseif key == "down" or key == "left" then
+    steps = -1
+  end
+  if steps ~= 0 then
+    resizeCrop(steps, true)
+  end
 end
 
 local function findWallpaper(id)
@@ -974,6 +1142,10 @@ openPreview = function(id)
   previewImageH = nil
   cropX = 0.5
   cropY = 0.5
+  cropZoom = 1
+  cropAdjusted = false
+  cropPointerX, cropPointerY = 0.5, 0.5
+  cropPointerKnown = false
   cropDragging = false
   fitEnabled = false
   previewStreaming = false
@@ -1317,6 +1489,10 @@ local function previewView()
       onPointerMove = "onCropMove",
       onPointerUp = "onCropUp",
       onPointerCancel = "onCropCancel",
+      -- Only in Fit mode: keep the wheel and arrow keys for the crop instead of
+      -- letting the surrounding scroll view consume them.
+      onScroll = if fitEnabled then "onCropScroll" else nil,
+      onKeyEvent = if fitEnabled then "onCropKey" else nil,
     })
   else
     media = ui.image({
@@ -1356,8 +1532,19 @@ local function previewView()
       else
         ui.row({ align = "center", justify = "end", gap = 8, flexGrow = 1 }, {
           ui.label({
-            text = if type(preview.resolution) == "string" then preview.resolution else preview.id,
+            text = if fitEnabled
+              then cropSizeText()
+              else (if type(preview.resolution) == "string" then preview.resolution else preview.id),
             color = "on_surface_variant",
+          }),
+          ui.button({
+            key = "preview_fit_reset",
+            text = tr("preview_fit_reset"),
+            variant = "outline",
+            tooltip = tr("preview_fit_reset_tooltip"),
+            visible = fitEnabled and cropAdjusted,
+            onClick = "onPreviewFitReset",
+            enabled = previewPath ~= nil and not applying,
           }),
           ui.button({
             key = "preview_fit",
@@ -1706,6 +1893,13 @@ function onPreviewFitToggle()
   -- to know which frame to draw.
   writeCropState()
   render()
+end
+
+function onPreviewFitReset()
+  if not fitEnabled or applying then
+    return
+  end
+  resetCrop()
 end
 
 function onSearchChange(value)
