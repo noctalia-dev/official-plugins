@@ -136,13 +136,13 @@ rev = "48beb7c3ed4e3b0065c57097237f2525bcb89cd8"
 [[plugin]]
 id = "noctalia/wallhaven"
 name = "Wallhaven"
-version = "1.5.0"
-updated_at = 1795828866
+version = "1.6.0"
+updated_at = 1796146357
 added_at = 1782324517
 author = "noctalia"
 license = "MIT"
 icon = "photo"
-description = "Browse Wallhaven wallpapers with a draggable fit-to-monitor crop."
+description = "Browse Wallhaven wallpapers with a draggable, resizable fit-to-monitor crop."
 plugin_api = 59
 tags = ["wallpaper"]
 
