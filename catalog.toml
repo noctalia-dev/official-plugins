@@ -348,15 +348,15 @@ rev = "4f0442067408fb5ef0cbf6eda5a5c6dddbc40ed7"
 [[plugin]]
 id = "noctalia/lyrics"
 name = "Lyrics"
-version = "1.1.1"
-updated_at = 1795050743
+version = "1.2.0"
+updated_at = 1796228638
 added_at = 1793890707
 author = "noctalia"
 license = "MIT"
 icon = "microphone-2"
-description = "Synced lyrics for the playing track on your desktop, with word-by-word highlighting."
+description = "Synced lyrics on your desktop and bar, with word-by-word highlighting and playback controls."
 plugin_api = 51
-tags = ["music", "media", "desktop"]
+tags = ["music", "media", "desktop", "bar"]
 
 [[plugin]]
 id = "barrulus/umbriel-shaders"
