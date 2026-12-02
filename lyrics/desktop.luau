@@ -7,6 +7,8 @@
 -- and scrolls between lines. Frame ticks run only while a line is being swept
 -- or a scroll is in flight; otherwise update() wakes when the next line is due.
 
+local playback = require("./playback.luau")
+
 local function clamp(value, low, high)
   return math.max(low, math.min(high, value))
 end
@@ -31,8 +33,6 @@ local TEXT_WIDTH = WIDTH - 2 * LINE_PADDING
 local WINDOW_ROWS = LINE_COUNT + 2
 local MIDDLE_ROW = math.floor((WINDOW_ROWS - 1) / 2) + 1 -- 1-based
 local SCROLL_MS = 200
--- How far before the shown line a position may fall before it counts as a seek; smaller moves are jitter.
-local BACKWARD_SLACK_MS = 500
 local MAX_LINE_LEAD_MS = 250
 local IDLE_INTERVAL_MS = 250
 
@@ -74,97 +74,14 @@ end
 local function onLyrics(value)
   lyrics = value
   generation += 1
-  table.clear(lineRanges)
-  table.clear(lastWordEnd)
-  local lines = value and value.lines
-  if lines then
-    for i, line in lines do
-      local words = line.words
-      if words and #words > 0 then
-        local ranges = table.create(#words * 2)
-        for _, word in words do
-          table.insert(ranges, word.first)
-          table.insert(ranges, word.last)
-        end
-        lineRanges[i] = ranges
-        lastWordEnd[i] = words[#words].endMs
-      else
-        lineRanges[i] = false
-        lastWordEnd[i] = false
-      end
-    end
-  end
-end
-
--- The service re-publishes a continuing track with the current player's identity,
--- so a mismatch means the track changed and the result is stale.
-local function lyricsApply(player)
-  return lyrics ~= nil
-    and lyrics.key ~= ""
-    and lyrics.busName == player.busName
-    and (lyrics.trackId == player.trackId or lyrics.title == player.title)
-end
-
--- Index of the last line due at `positionMs`, or nil before the first line.
-local function dueLine(lines, positionMs)
-  local low, high = 1, #lines
-  local found = nil
-  while low <= high do
-    local mid = (low + high) // 2
-    if lines[mid].timeMs <= positionMs then
-      found = mid
-      low = mid + 1
-    else
-      high = mid - 1
-    end
-  end
-  return found
+  lineRanges, lastWordEnd = playback.prepare(value and value.lines or {})
 end
 
 -- The line to show: the one due one lead from now, but a word-timed line already on screen stays until its
 -- last word has been sung and shown filled for the hold time, even when the next line is already due.
 local function selectLine(lines, positionMs)
-  local lead = lineLeadMs()
-  local target = dueLine(lines, positionMs + lead)
   local shown = shownGeneration == generation and shownLine or nil
-  if shown and shown <= #lines then
-    -- Position corrections must not bounce the view back a line; only a seek moves it backwards.
-    local backwards = target == nil or target < shown
-    if backwards and positionMs + lead >= lines[shown].timeMs - BACKWARD_SLACK_MS then
-      return shown
-    end
-    local wordsEnd = lastWordEnd[shown]
-    if target and target > shown and wordsEnd and positionMs < wordsEnd + lineHoldMs() then
-      return shown
-    end
-  end
-  return target
-end
-
--- Filled segments of a line: whole words plus the fraction of the word being sung, or for a line-timed line the
--- fraction of the line, finishing a little early so the full line is seen before the next one replaces it.
-local function lineProgress(lines, index, positionMs)
-  local line = lines[index]
-  local words = line.words
-  if words and #words > 0 then
-    for i, word in words do
-      if positionMs < word.startMs then
-        return i - 1
-      end
-      if positionMs < word.endMs then
-        return i - 1 + (positionMs - word.startMs) / (word.endMs - word.startMs)
-      end
-    end
-    return #words
-  end
-  local nextLine = lines[index + 1]
-  local finish = line.endMs or (nextLine and nextLine.timeMs)
-  if not finish or finish <= line.timeMs then
-    return 1
-  end
-  local early = clamp(lineLeadMs() + lineHoldMs(), 0, (finish - line.timeMs) // 2)
-  local sweepEnd = finish - early
-  return clamp((positionMs - line.timeMs) / (sweepEnd - line.timeMs), 0, 1)
+  return playback.selectLine(lines, positionMs, shown, lastWordEnd, lineLeadMs(), lineHoldMs())
 end
 
 local function startScroll(durationMs)
@@ -278,7 +195,7 @@ local function refresh()
   local hasTrack = player ~= nil
     and player.status ~= "Stopped"
     and (player.title ~= "" or string.sub(player.url, 1, 7) == "file://")
-  local status = hasTrack and lyricsApply(player) and lyrics.status or nil
+  local status = hasTrack and playback.appliesTo(lyrics, player) and lyrics.status or nil
   local lines = lyrics and lyrics.lines or {}
   local plain = lyrics and lyrics.plain or {}
   local newLine = nil
@@ -303,7 +220,7 @@ local function refresh()
     local playing = player.status == "Playing"
     if newLine then
       local line = lines[newLine]
-      progress = lineProgress(lines, newLine, positionMs)
+      progress = playback.lineProgress(lines, newLine, positionMs, lineLeadMs(), lineHoldMs())
       if playing and line.text ~= "" then
         local nextLine = lines[newLine + 1]
         local finish = line.endMs or (nextLine and nextLine.timeMs)

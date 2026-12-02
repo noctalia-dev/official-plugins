@@ -1,28 +1,58 @@
 # Lyrics
 
-Lyrics shows synced lyrics for the track playing in your active media player as
-a desktop widget. The current line sits in the middle of the widget and fills
-word by word (or across the whole line) in time with playback, then scrolls up
-as the song moves on.
+Lyrics shows synced lyrics for the track playing in your active media player
+on your desktop and in the bar. The current line fills word by word (or across
+the whole line) in time with playback. The desktop widget also scrolls through
+the surrounding lines.
 
 ## Plugin
 
 | Field | Value |
 | --- | --- |
 | ID | `noctalia/lyrics` |
-| Entries | Service: `service`; desktop widget: `desktop` |
+| Entries | Service: `service`; bar widget: `bar`; desktop widget: `desktop` |
 
 The headless `service` entry follows the active MPRIS player (the same player
 the bar media widget shows), looks the lyrics up and shares them with every
-`desktop` widget through plugin state, so several widgets never repeat a
-lookup.
+bar and desktop widget through plugin state, so several widgets never repeat
+a lookup. Both widgets share the same playback timing and per-track offsets.
 
 ## Usage
 
-Add **Lyrics** from Noctalia's desktop-widget editor, then adjust **Visible
-Lines** and the other options in its settings. No API key is required.
+Add **Lyrics** from Noctalia's bar widget picker or desktop-widget editor.
+No API key or external command is required.
 
-### Display
+### Bar widget
+
+The bar shows the current lyric with the same karaoke highlighting as the
+desktop. Its fixed width keeps neighboring widgets in place when lines change;
+long lines end with an ellipsis. Hover to read the full current and next lines
+along with the track title and artist. Before the first timestamp, the opening
+line appears without a highlight. Plain lyrics show their first line.
+
+Click to switch between lyrics and track information. **Display Mode** can
+also keep either view selected. Vertical bars show a microphone icon, with
+lyrics and track information in its tooltip. Loading, instrumental, missing,
+offline and error states each have a status message. The widget hides when no
+player is present by default; **Hide When Idle** also hides it when paused or
+stopped. Paused lyrics retain their position and fill.
+
+| Gesture | Default behavior |
+| --- | --- |
+| Left click | Switch between lyrics and track information in the default display mode. |
+| Right click | Pause or resume playback. |
+| Scroll up / down | Next / previous track. |
+| Back / forward mouse button | Previous / next track. |
+| Middle click | Open the widget's settings. |
+
+The media controls follow Noctalia's active player. Change their bindings in
+the widget's **Actions** settings. The bar only updates rapidly while a visible
+lyric is filling; paused, hidden, vertical and track-information views use
+slower updates.
+
+### Desktop widget
+
+Adjust **Visible Lines** and the other options in the desktop widget's settings.
 
 - Timed lyrics follow playback, pause and seeking, including playback already in
   progress when Noctalia starts.
@@ -123,6 +153,18 @@ network requests; sidecar `.lrc` files and already cached lyrics keep working,
 and other tracks show "Lyrics unavailable in offline mode".
 
 ## Settings
+
+### Bar Widget
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `display_mode` | `select` | `toggle` | Click to switch (`toggle`), lyrics only (`lyrics`), or track information only (`track`). |
+| `width` | `int` | `320` | Fixed horizontal width in pixels, including the icon. |
+| `show_glyph` | `bool` | `true` | Show the microphone icon. Vertical bars always show it. |
+| `color` | `color` | `on_surface_variant` | Color of lyrics before they are sung. |
+| `active_color` | `color` | `primary` | Color the current line fills with as it is sung. |
+| `hide_when_no_media` | `bool` | `true` | Hide when no media player is active. |
+| `hide_when_idle` | `bool` | `false` | Hide while the active player is paused or stopped. |
 
 ### Desktop Widget
 

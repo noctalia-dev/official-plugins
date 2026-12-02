@@ -1,23 +1,91 @@
-# Synced lyrics for the active media player, shown as a desktop widget.
+# Synced lyrics for the active media player, shown on the desktop and bar.
 #
 # service -> follows the active MPRIS player, looks lyrics up (sidecar .lrc file,
 #            then online providers), caches them and publishes noctalia.state "lyrics"
 # desktop -> renders the published lyrics in time with playback
+# bar     -> compact lyrics with playback controls and a track-info toggle
 
 id = "noctalia/lyrics"
 name = "Lyrics"
-version = "1.1.1"
+version = "1.2.0"
 plugin_api = 51
 author = "noctalia"
 license = "MIT"
 dependencies = []
-tags = ["music", "media", "desktop"]
+tags = ["music", "media", "desktop", "bar"]
 icon = "microphone-2"
-description = "Synced lyrics for the playing track on your desktop, with word-by-word highlighting."
+description = "Synced lyrics on your desktop and bar, with word-by-word highlighting and playback controls."
 
 [[service]]
 id = "service"
 entry = "service.luau"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [widget.actions]
+  right = "media toggle"
+  back = "media previous"
+  forward = "media next"
+  scroll_up = "media next"
+  scroll_down = "media previous"
+
+  [[widget.setting]]
+  key = "display_mode"
+  type = "select"
+  label_key = "settings.display_mode.label"
+  description_key = "settings.display_mode.description"
+  default = "toggle"
+  options = [
+    { value = "toggle", label_key = "settings.display_mode.options.toggle" },
+    { value = "lyrics", label_key = "settings.display_mode.options.lyrics" },
+    { value = "track", label_key = "settings.display_mode.options.track" },
+  ]
+
+  [[widget.setting]]
+  key = "width"
+  type = "int"
+  label_key = "settings.bar_width.label"
+  description_key = "settings.bar_width.description"
+  default = 320
+  min = 100
+  max = 1000
+
+  [[widget.setting]]
+  key = "show_glyph"
+  type = "bool"
+  label_key = "settings.show_glyph.label"
+  description_key = "settings.show_glyph.description"
+  default = true
+
+  [[widget.setting]]
+  key = "color"
+  type = "color"
+  label_key = "settings.bar_color.label"
+  description_key = "settings.bar_color.description"
+  default = "on_surface_variant"
+
+  [[widget.setting]]
+  key = "active_color"
+  type = "color"
+  label_key = "settings.active_color.label"
+  description_key = "settings.active_color.description"
+  default = "primary"
+
+  [[widget.setting]]
+  key = "hide_when_no_media"
+  type = "bool"
+  label_key = "settings.hide_when_no_media.label"
+  description_key = "settings.hide_when_no_media.description"
+  default = true
+
+  [[widget.setting]]
+  key = "hide_when_idle"
+  type = "bool"
+  label_key = "settings.hide_when_idle.label"
+  description_key = "settings.hide_when_idle.description"
+  default = false
 
 [[desktop_widget]]
 id = "desktop"

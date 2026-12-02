@@ -1,4 +1,9 @@
 {
+  "bar": {
+    "next": "Next: {text}",
+    "show_lyrics": "Click to show lyrics",
+    "show_track": "Click to show track information"
+  },
   "ipc": {
     "offset": "Lyrics offset {value}",
     "offset_usage": "Use offset +MS, offset -MS, offset MS or offset reset",
@@ -11,9 +16,26 @@
       "description": "Color of the current lyric line as it is sung",
       "label": "Active Color"
     },
+    "bar_color": {
+      "description": "Color of lyrics before they are sung",
+      "label": "Lyric Color"
+    },
+    "bar_width": {
+      "description": "Fixed width in pixels on horizontal bars. Full lines appear on hover.",
+      "label": "Width"
+    },
     "color": {
       "description": "Color of the surrounding lines and status messages",
       "label": "Color"
+    },
+    "display_mode": {
+      "description": "Show lyrics, track information, or click to switch between them",
+      "label": "Display Mode",
+      "options": {
+        "lyrics": "Lyrics",
+        "toggle": "Click to switch",
+        "track": "Track information"
+      }
     },
     "font_size": {
       "description": "Text size in pixels. Lines wider than the widget end with an ellipsis.",
@@ -35,6 +57,10 @@
       "description": "Draw a shadow behind the text",
       "label": "Shadow"
     },
+    "show_glyph": {
+      "description": "Show the microphone icon beside the lyrics. Vertical bars always show the icon.",
+      "label": "Show Icon"
+    },
     "width": {
       "description": "Width of the lyric rows in pixels",
       "label": "Width"
@@ -43,6 +69,7 @@
   "status": {
     "error": "Could not load lyrics",
     "instrumental": "Instrumental",
+    "interlude": "Instrumental break",
     "loading": "Loading lyrics…",
     "not_found": "No lyrics found",
     "nothing-playing": "Nothing playing",
