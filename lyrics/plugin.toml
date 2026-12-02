@@ -7,7 +7,7 @@
 
 id = "noctalia/lyrics"
 name = "Lyrics"
-version = "1.2.0"
+version = "1.2.1"
 plugin_api = 51
 author = "noctalia"
 license = "MIT"
@@ -85,6 +85,20 @@ entry = "bar.luau"
   type = "bool"
   label_key = "settings.hide_when_idle.label"
   description_key = "settings.hide_when_idle.description"
+  default = false
+
+  [[widget.setting]]
+  key = "hide_when_loading"
+  type = "bool"
+  label_key = "settings.hide_when_loading.label"
+  description_key = "settings.hide_when_loading.description"
+  default = false
+
+  [[widget.setting]]
+  key = "hide_when_no_lyrics"
+  type = "bool"
+  label_key = "settings.hide_when_no_lyrics.label"
+  description_key = "settings.hide_when_no_lyrics.description"
   default = false
 
 [[desktop_widget]]

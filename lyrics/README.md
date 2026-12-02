@@ -37,6 +37,12 @@ offline and error states each have a status message. The widget hides when no
 player is present by default; **Hide When Idle** also hides it when paused or
 stopped. Paused lyrics retain their position and fill.
 
+Enable **Hide While Loading** to hide the bar widget during a lyrics lookup.
+**Hide When Not Found** independently hides it when no lyrics are found or the
+track is instrumental. Both toggles are off by default and apply to every
+display mode. Offline and error messages stay visible. The widget reappears
+when its current state is allowed by your visibility settings.
+
 | Gesture | Default behavior |
 | --- | --- |
 | Left click | Switch between lyrics and track information in the default display mode. |
@@ -165,6 +171,8 @@ and other tracks show "Lyrics unavailable in offline mode".
 | `active_color` | `color` | `primary` | Color the current line fills with as it is sung. |
 | `hide_when_no_media` | `bool` | `true` | Hide when no media player is active. |
 | `hide_when_idle` | `bool` | `false` | Hide while the active player is paused or stopped. |
+| `hide_when_loading` | `bool` | `false` | Hide while lyrics are being looked up. |
+| `hide_when_no_lyrics` | `bool` | `false` | Hide when no lyrics are found or the track is instrumental. |
 
 ### Desktop Widget
 

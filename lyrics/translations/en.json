@@ -45,6 +45,14 @@
       "description": "Hide the widget while the player is paused or stopped",
       "label": "Hide When Idle"
     },
+    "hide_when_loading": {
+      "description": "Hide the widget while lyrics are being looked up",
+      "label": "Hide While Loading"
+    },
+    "hide_when_no_lyrics": {
+      "description": "Hide when no lyrics are found or the track is instrumental",
+      "label": "Hide When Not Found"
+    },
     "hide_when_no_media": {
       "description": "Hide the widget when no media player is active",
       "label": "Hide Without Media"

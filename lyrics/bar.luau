@@ -11,6 +11,8 @@ local COLOR = noctalia.getConfig("color") or "on_surface_variant"
 local ACTIVE_COLOR = noctalia.getConfig("active_color") or "primary"
 local HIDE_WHEN_NO_MEDIA = noctalia.getConfig("hide_when_no_media") ~= false
 local HIDE_WHEN_IDLE = noctalia.getConfig("hide_when_idle") == true
+local HIDE_WHEN_LOADING = noctalia.getConfig("hide_when_loading") == true
+local HIDE_WHEN_NO_LYRICS = noctalia.getConfig("hide_when_no_lyrics") == true
 local IDLE_INTERVAL_MS = 250
 local ANIMATION_INTERVAL_MS = 33
 local LEAD_MS = ANIMATION_INTERVAL_MS
@@ -91,16 +93,22 @@ local function refresh()
     and player.status ~= "Stopped"
     and (player.title ~= "" or string.sub(player.url, 1, 7) == "file://")
   local playing = hasTrack and player.status == "Playing" or false
-  local nextVisible = (not HIDE_WHEN_NO_MEDIA or player ~= nil) and (not HIDE_WHEN_IDLE or playing)
+  local status = hasTrack and playback.appliesTo(lyrics, player) and lyrics.status or nil
+  local lines = lyrics and lyrics.lines or {}
+  local plain = lyrics and lyrics.plain or {}
+  local loading = hasTrack and (status == nil or status == "idle" or status == "loading")
+  local noLyrics = status == "not_found"
+    or (status == "ready" and (lyrics.instrumental or (#lines == 0 and #plain == 0)))
+  local nextVisible = (not HIDE_WHEN_NO_MEDIA or player ~= nil)
+    and (not HIDE_WHEN_IDLE or playing)
+    and (not HIDE_WHEN_LOADING or not loading)
+    and (not HIDE_WHEN_NO_LYRICS or not noLyrics)
   if nextVisible ~= visible then
     visible = nextVisible
     barWidget.setVisible(visible)
   end
 
   local vertical = barWidget.isVertical()
-  local status = hasTrack and playback.appliesTo(lyrics, player) and lyrics.status or nil
-  local lines = lyrics and lyrics.lines or {}
-  local plain = lyrics and lyrics.plain or {}
   local text = ""
   local nextText = nil
   local ranges = nil
