@@ -25,10 +25,15 @@ No API key or external command is required.
 ### Bar widget
 
 The bar shows the current lyric with the same karaoke highlighting as the
-desktop. Its fixed width keeps neighboring widgets in place when lines change;
-long lines end with an ellipsis. Hover to read the full current and next lines
-along with the track title and artist. Before the first timestamp, the opening
-line appears without a highlight. Plain lyrics show their first line.
+desktop. By default, its fixed width keeps neighboring widgets in place when
+lines change; long lines end with an ellipsis. Enable **Auto Size** to fit the
+displayed text between **Minimum Width** and **Maximum Width** (100 and 500 pixels
+by default, including the icon). These limits apply to lyrics, track information
+and status messages on horizontal bars. Width changes take effect immediately.
+If the minimum exceeds the maximum, the maximum is used for both limits.
+Hover to read the full current and next lines along with the track title and
+artist. Before the first timestamp, the opening line appears without a
+highlight. Plain lyrics show their first line.
 
 Click to switch between lyrics and track information. **Display Mode** can
 also keep either view selected. Vertical bars show a microphone icon, with
@@ -165,7 +170,10 @@ and other tracks show "Lyrics unavailable in offline mode".
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `display_mode` | `select` | `toggle` | Click to switch (`toggle`), lyrics only (`lyrics`), or track information only (`track`). |
-| `width` | `int` | `320` | Fixed horizontal width in pixels, including the icon. |
+| `auto_size` | `bool` | `false` | Fit the displayed text between `min_width` and `max_width` on horizontal bars. |
+| `width` | `int` | `320` | Fixed horizontal width in pixels, including the icon, when `auto_size` is off. |
+| `min_width` | `int` | `100` | Minimum horizontal width in pixels, including the icon, when `auto_size` is on. Clamped to `max_width`. |
+| `max_width` | `int` | `500` | Maximum horizontal width in pixels, including the icon, when `auto_size` is on. Longer text ends with an ellipsis. |
 | `show_glyph` | `bool` | `true` | Show the microphone icon. Vertical bars always show it. |
 | `color` | `color` | `on_surface_variant` | Color of lyrics before they are sung. |
 | `active_color` | `color` | `primary` | Color the current line fills with as it is sung. |

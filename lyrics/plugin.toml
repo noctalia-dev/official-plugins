@@ -7,7 +7,7 @@
 
 id = "noctalia/lyrics"
 name = "Lyrics"
-version = "1.2.1"
+version = "1.3.0"
 plugin_api = 51
 author = "noctalia"
 license = "MIT"
@@ -44,6 +44,13 @@ entry = "bar.luau"
   ]
 
   [[widget.setting]]
+  key = "auto_size"
+  type = "bool"
+  label_key = "settings.auto_size.label"
+  description_key = "settings.auto_size.description"
+  default = false
+
+  [[widget.setting]]
   key = "width"
   type = "int"
   label_key = "settings.bar_width.label"
@@ -51,6 +58,27 @@ entry = "bar.luau"
   default = 320
   min = 100
   max = 1000
+  visible_when = { key = "auto_size", values = ["false"] }
+
+  [[widget.setting]]
+  key = "min_width"
+  type = "int"
+  label_key = "settings.min_width.label"
+  description_key = "settings.min_width.description"
+  default = 100
+  min = 100
+  max = 1000
+  visible_when = { key = "auto_size", values = ["true"] }
+
+  [[widget.setting]]
+  key = "max_width"
+  type = "int"
+  label_key = "settings.max_width.label"
+  description_key = "settings.max_width.description"
+  default = 500
+  min = 100
+  max = 1000
+  visible_when = { key = "auto_size", values = ["true"] }
 
   [[widget.setting]]
   key = "show_glyph"

@@ -5,6 +5,9 @@
 local playback = require("./playback.luau")
 
 local WIDTH = math.clamp(noctalia.getConfig("width") or 320, 100, 1000)
+local AUTO_SIZE = noctalia.getConfig("auto_size") == true
+local MAX_WIDTH = math.clamp(noctalia.getConfig("max_width") or 500, 100, 1000)
+local MIN_WIDTH = math.clamp(noctalia.getConfig("min_width") or 100, 100, MAX_WIDTH)
 local SHOW_GLYPH = noctalia.getConfig("show_glyph") ~= false
 local DISPLAY_MODE = noctalia.getConfig("display_mode") or "toggle"
 local COLOR = noctalia.getConfig("color") or "on_surface_variant"
@@ -66,12 +69,12 @@ local function render(text, ranges, progress, isLyric, playing, vertical)
     }))
   end
   if not vertical then
-    -- A fixed text slot prevents the rest of the bar moving at every new line.
-    local textWidth = WIDTH - (SHOW_GLYPH and 24 or 0)
+    -- Auto size uses the label's measured width, capped so long lines still ellipsize.
+    local textWidth = (if AUTO_SIZE then MAX_WIDTH else WIDTH) - (SHOW_GLYPH and 24 or 0)
     table.insert(children, ui.fillLabel({
       key = "line",
       text = text,
-      width = textWidth,
+      width = if AUTO_SIZE then nil else textWidth,
       maxWidth = textWidth,
       color = isLyric and COLOR or "on_surface",
       fillColor = ACTIVE_COLOR,
@@ -80,7 +83,8 @@ local function render(text, ranges, progress, isLyric, playing, vertical)
     }))
   end
   barWidget.render(ui.row({
-    width = if vertical then nil else WIDTH,
+    width = if vertical or AUTO_SIZE then nil else WIDTH,
+    minWidth = if not vertical and AUTO_SIZE then MIN_WIDTH else nil,
     gap = 8,
     align = "center",
     opacity = playing and 1 or 0.65,

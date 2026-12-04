@@ -16,6 +16,10 @@
       "description": "Color of the current lyric line as it is sung",
       "label": "Active Color"
     },
+    "auto_size": {
+      "description": "Fit the displayed text between the minimum and maximum widths on horizontal bars",
+      "label": "Auto Size"
+    },
     "bar_color": {
       "description": "Color of lyrics before they are sung",
       "label": "Lyric Color"
@@ -60,6 +64,14 @@
     "line_count": {
       "description": "Number of lyric rows, from 1 to 15",
       "label": "Visible Lines"
+    },
+    "max_width": {
+      "description": "Maximum width in pixels with Auto Size enabled. Longer text ends with an ellipsis.",
+      "label": "Maximum Width"
+    },
+    "min_width": {
+      "description": "Minimum width in pixels with Auto Size enabled, limited to the maximum width",
+      "label": "Minimum Width"
     },
     "shadow": {
       "description": "Draw a shadow behind the text",
