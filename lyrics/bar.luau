@@ -10,6 +10,7 @@ local MAX_WIDTH = math.clamp(noctalia.getConfig("max_width") or 500, 100, 1000)
 local MIN_WIDTH = math.clamp(noctalia.getConfig("min_width") or 100, 100, MAX_WIDTH)
 local SHOW_GLYPH = noctalia.getConfig("show_glyph") ~= false
 local DISPLAY_MODE = noctalia.getConfig("display_mode") or "toggle"
+local TRACK_FALLBACK = DISPLAY_MODE ~= "track" and noctalia.getConfig("track_fallback") == true
 local COLOR = noctalia.getConfig("color") or "on_surface_variant"
 local ACTIVE_COLOR = noctalia.getConfig("active_color") or "primary"
 local HIDE_WHEN_NO_MEDIA = noctalia.getConfig("hide_when_no_media") ~= false
@@ -188,7 +189,8 @@ local function refresh()
     barWidget.setTooltip(tooltipText)
   end
 
-  if showTrack and hasTrack then
+  local unavailable = loading or noLyrics or status == "offline" or status == "error"
+  if (showTrack or (TRACK_FALLBACK and unavailable)) and hasTrack then
     text, ranges, progress, isLyric = track, nil, 0, false
   end
   if visible then
