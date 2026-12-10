@@ -10,13 +10,21 @@
       "label": "Allowed CPUs"
     },
     "auto_pause": {
-      "description": "Pause playback while a window covers the wallpaper (experimental: may not work on all compositors)",
+      "description": "Pause playback when a window covers the wallpaper. On Niri, Maximized includes active columns spanning at least 95% of the output width.",
       "label": "Pause When Covered",
       "options": {
         "full": "Fullscreen",
         "max": "Maximized",
         "off": "Off"
       }
+    },
+    "pause_on_battery": {
+      "label": "Pause on Battery",
+      "description": "Pause the video wallpaper when the computer switches to battery power."
+    },
+    "pause_on_power_saver": {
+      "label": "Pause in Power Saver",
+      "description": "Pause the video wallpaper while the system power-saver profile is active, including on AC power."
     },
     "cpu_quota": {
       "label": "CPU Quota"
