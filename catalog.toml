@@ -317,8 +317,8 @@ rev = "4933b1c459459af3a0f9d14898b76ce0564d43b3"
 [[plugin]]
 id = "noctalia/umbriel-companion"
 name = "Umbriel Companion"
-version = "1.4.0"
-updated_at = 1794513759
+version = "1.4.1"
+updated_at = 1796868200
 added_at = 1788152189
 author = "noctalia"
 license = "MIT"

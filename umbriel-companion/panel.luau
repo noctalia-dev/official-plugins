@@ -52,14 +52,12 @@ local function request(actionRequest)
   noctalia.state.set("umbriel.request", { request = actionRequest })
 end
 
--- Workspace-scoped actions take a position number or an exact name; the output
--- keeps either unambiguous across outputs.
+-- Names are global; a position without an output resolves on the pointer's output.
 local function workspaceRequest(action, workspace)
-  return {
-    action = action,
-    workspace = workspace.named == true and workspace.name or workspace.index,
-    output = workspace.output,
-  }
+  if workspace.named == true then
+    return { action = action, workspace = workspace.name }
+  end
+  return { action = action, workspace = workspace.index, output = workspace.output }
 end
 
 local function selectorLabel(workspace)
