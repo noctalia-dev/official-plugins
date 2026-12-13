@@ -81,7 +81,7 @@ local function render()
     })
   end
 
-  layer.render(ui.column({}, {
+  layer.render(ui.column({ height = outputHeight }, {
     ui.box({ height = hy - top, fill = DIM }),
     ringRow(top),
     ui.row({ height = hh }, {
