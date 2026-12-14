@@ -17,11 +17,11 @@
       "label": "Duration (seconds)"
     },
     "hide_when_idle": {
-      "description": "Hide the bar widget while the timer is idle; when on, bar widget is only shown when a timer is running/",
+      "description": "Hide the entire bar widget while the timer is not running",
       "label": "Hide When Idle"
     },
     "show_idle": {
-      "description": "Show the countdown on horizontal bars when idle; when off, only the hourglass is shown",
+      "description": "Show the countdown on horizontal bars when timer stopped at zero",
       "label": "Show countdown when idle on horizontal bar"
     },
     "show_progress": {
