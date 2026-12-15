@@ -16,9 +16,13 @@
       "description": "Countdown length in seconds",
       "label": "Duration (seconds)"
     },
+    "hide_when_idle": {
+      "description": "Hide the entire bar widget while the timer is not running",
+      "label": "Hide When Idle"
+    },
     "show_idle": {
-      "description": "Show or hide the widget when timer stopped at zero",
-      "label": "Show count when idle on horizontal bar"
+      "description": "Show the countdown on horizontal bars when timer stopped at zero",
+      "label": "Show countdown when idle on horizontal bar"
     },
     "show_progress": {
       "label": "Show Progress Bar"

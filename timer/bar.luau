@@ -40,8 +40,17 @@ local function getHourglassColor()
 end
 
 local function render()
+  local hideWhenIdle = noctalia.getConfig("hide_when_idle")
   local showCounterWhenIdle = noctalia.getConfig("show_idle_on_horizontal")
   local hourGlassColor = getHourglassColor()
+
+  if hideWhenIdle and STATE == "IDLE" then
+    Tooltip.hide()
+    barWidget.setVisible(false)
+    return
+  end
+
+  barWidget.setVisible(true)
 
   if isVertical then
       barWidget.render(ui.column({ align = "center" }, {
@@ -71,6 +80,8 @@ end
 -- update needed for initial load
 function update()
   isVertical = barWidget.isVertical()
+  STATE = noctalia.state.get("timer.state") or STATE
+  formattedTime = noctalia.state.get("timer.formattedTime") or formattedTime
   render()
 end
 

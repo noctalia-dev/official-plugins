@@ -7,9 +7,9 @@ or resetting from any surface updates them all live.
 
 ## Plugin
 
-| Field | Value |
-| --- | --- |
-| ID | `noctalia/timer` |
+| Field   | Value                                                                          |
+| ------- | ------------------------------------------------------------------------------ |
+| ID      | `noctalia/timer`                                                               |
 | Entries | Service: `timer`; bar widget: `bar`; panel: `panel`; desktop widget: `desktop` |
 
 ## Usage
@@ -30,7 +30,8 @@ it) and the timer returns to idle. `alarm` keeps it beeping until dismissed
 
 On vertical bars, the widget shows an hourglass with the time as a tooltip.
 On horizontal bars, the widget shows the hourglass and countdown side by side,
-with an option to hide the countdown when idle.
+with an option to hide the countdown when idle. Set `hide_when_idle` to hide the
+whole widget while the timer is idle.
 
 You can also open the timer panel over IPC:
 
@@ -71,23 +72,24 @@ without changing the current timer.
 
 ### Plugin
 
-| Setting | Type | Default | Description |
-| --- | --- | --- | --- |
-| `alarm` | `bool` | `false` | Ignores `alarm_duration` and beeps until the timer is dismissed. |
-| `alarm_duration` | `int` | `10` | Seconds the alarm beeps at zero; `0` silences it. Hidden while `alarm` is on. |
+| Setting          | Type   | Default | Description                                                                   |
+| ---------------- | ------ | ------- | ----------------------------------------------------------------------------- |
+| `alarm`          | `bool` | `false` | Ignores `alarm_duration` and beeps until the timer is dismissed.              |
+| `alarm_duration` | `int`  | `10`    | Seconds the alarm beeps at zero; `0` silences it. Hidden while `alarm` is on. |
 
 ### Bar Widget
 
-| Setting | Type | Default | Description |
-| --- | --- | --- | --- |
-| `show_idle_on_horizontal` | `bool` | `true` | Shows or hides the countdown on horizontal bars when idle. |
+| Setting                   | Type   | Default | Description                                                |
+| ------------------------- | ------ | ------- | ---------------------------------------------------------- |
+| `hide_when_idle`          | `bool` | `false` | Hides the widget while the timer is idle.                  |
+| `show_idle_on_horizontal` | `bool` | `true`  | Shows or hides the countdown on horizontal bars when idle. |
 
 ### Desktop Widget
 
-| Setting | Type | Default | Description |
-| --- | --- | --- | --- |
-| `color` | `color` | `primary` | Accent color for the time and progress bar. |
-| `show_progress` | `bool` | `true` | Shows or hides the progress bar. |
+| Setting         | Type    | Default   | Description                                 |
+| --------------- | ------- | --------- | ------------------------------------------- |
+| `color`         | `color` | `primary` | Accent color for the time and progress bar. |
+| `show_progress` | `bool`  | `true`    | Shows or hides the progress bar.            |
 
 ## Notes
 
