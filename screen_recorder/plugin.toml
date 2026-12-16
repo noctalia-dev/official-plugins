@@ -13,7 +13,7 @@
 
 id = "noctalia/screen_recorder"
 name = "Screen Recorder"
-version = "1.6.2"
+version = "1.7.0"
 plugin_api = 56
 author = "noctalia"
 license = "MIT"
@@ -32,6 +32,20 @@ options = [
   { value = "focused", label_key = "settings.video_source.options.focused" },
   { value = "portal", label_key = "settings.video_source.options.portal" },
   { value = "region", label_key = "settings.video_source.options.region"},
+]
+
+[[setting]]
+key = "region_binding"
+type = "select"
+label_key = "settings.region_binding.label"
+description_key = "settings.region_binding.description"
+default = "disabled"
+options = [
+  { value = "disabled", label_key = "settings.region_binding.options.disabled" },
+  { value = "shift", label_key = "settings.region_binding.options.shift" },
+  { value = "ctrl", label_key = "settings.region_binding.options.ctrl" },
+  { value = "alt", label_key = "settings.region_binding.options.alt" },
+  { value = "region", label_key = "settings.region_binding.options.region" },
 ]
 
 [[setting]]

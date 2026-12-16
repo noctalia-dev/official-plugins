@@ -75,7 +75,7 @@ function onClick()
     elseif table.find(REPLAY_STATES, state) then
         send("replay-stop")
     elseif state == "idle" then
-        send("start")
+        send("bar-start")
     end
 end
 
