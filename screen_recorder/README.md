@@ -16,10 +16,7 @@ Control Center.
 Install `gpu-screen-recorder` on `PATH`, or install the Flatpak app
 `com.dec05eba.gpu_screen_recorder`. Portal capture also requires
 `xdg-desktop-portal` with any backend that provides the ScreenCast interface.
-Region capture uses `slurp` by default. Enabling **Record Area Binding**
-uses the bundled Wayland picker instead. It requires Python 3, PyGObject,
-Pycairo, GTK 3 and gtk-layer-shell. On Arch install `python-gobject`,
-`python-cairo` and `gtk-layer-shell` for this option.
+Region capture requires `slurp`.
 
 - **[gpu-screen-recorder](https://git.dec05eba.com/gpu-screen-recorder/about/)** - Hardware-accelerated screen recording
 
@@ -32,13 +29,23 @@ The headless `service` owns recording and replay processes for the whole
 session. The `recorder` bar widget and `toggle` Control Center shortcut mirror
 the service state and send commands through shared plugin state.
 
-Widget controls:
+Default widget controls:
 
 | Action | Behavior |
 | --- | --- |
 | Left click | Stop an active or pending recording/replay buffer, or start recording when idle. |
 | Right click | Start the replay buffer, stop a pending replay buffer, or save an active replay. |
 | Middle click | Save an active replay buffer. |
+
+In the plugin settings, set **Right Click** to **Record region** to draw an
+area with `slurp` while left click keeps your usual video source. Enable
+**Show Region Dimensions** to see the size as you drag. Escape cancels.
+
+Each mouse button accepts `toggle` (configured source), `region`, `focused`,
+`portal`, `replay` (original right-click behavior), `replay-toggle`,
+`replay-save`, or `disabled`. Any recording action stops an active or pending
+capture. Choosing a source for a button leaves `video_source` unchanged.
+Explicit widget action bindings take precedence over the plugin callbacks.
 
 Shortcut controls:
 
@@ -51,20 +58,8 @@ Replay controls are available only when `replay_enabled` is true.
 
 Disabling or reloading the plugin, or exiting Noctalia, stops an active capture.
 
-To keep the normal source and record an area occasionally, set **Record Area
-Binding** to **Shift + left click**, **Ctrl + left click** or **Alt + left click**.
-Hold the key while clicking the bar icon until the crosshair appears. The
-picker checks the key when it receives focus, so releasing early starts the
-normal source. Choose **Left click** to always select an area from the bar.
-A click still stops an active recording or replay.
-
-Drag on one monitor to select the area. Escape or right click cancels the
-bundled picker, which also closes after 60 seconds. Direct area capture may
-show windows excluded from portal screencasts. Check the selection carefully.
-
-When `video_source` is `region`, starting a capture or replay always opens
-the picker, regardless of the modifier. Enabling the binding switches all
-region requests to the bundled picker, including IPC and replay.
+When `video_source` is `region`, starting a capture or replay first opens a
+`slurp` picker: drawing an area records it and cancelling returns to idle.
 
 While a region capture runs, a dimmed cutout overlay with a thin accent ring
 shows the recorded bounds. The overlay ignores clicks, and nothing is drawn
@@ -76,7 +71,10 @@ inside the region, so the recording is unaffected. Turn it off with the
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `video_source` | `select` | `portal` | Capture `focused`, `portal` or `region`. |
-| `region_binding` | `select` | `disabled` | Use the bundled area picker with `shift`, `ctrl`, `alt` or unmodified left click (`region`). |
+| `left_click` | `select` | `toggle` | Left button action on the bar. |
+| `right_click` | `select` | `replay` | Right button action on the bar. |
+| `middle_click` | `select` | `replay-save` | Middle button action on the bar. |
+| `region_dimensions` | `bool` | `false` | Show dimensions while selecting a region with `slurp -d`. |
 | `region_indicator` | `bool` | `true` | Dims everything outside the picked region while a region recording or replay buffer runs. |
 | `directory` | `folder` | `~/Videos/Recordings` | Output folder, falling back to `~/Videos/Recordings`. |
 | `filename_pattern` | `string` | `recording_%Y%m%d_%H%M%S` | Date-format filename pattern without extension. |

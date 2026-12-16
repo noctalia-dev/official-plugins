@@ -363,41 +363,39 @@ end
 
 -- Region Picker --------------------------------------------------------------------
 
-local BINDINGS = { shift = true, ctrl = true, alt = true, region = true }
-
--- A bar click has no modifier data. The bundled layer reads the held keys
--- on Wayland keyboard enter. Only a modifier probe can return "default".
-local function pickRegionThen(errorTitle, proceed, modifier)
-    local bundled = BINDINGS[cfg("region_binding")]
-    local cmd
-    if bundled then
-        cmd = { "python3", noctalia.pluginDir() .. "/region.py", modifier or "region", noctalia.tr("picker.hint") }
-    else
-        if not noctalia.commandExists("slurp") then
-            noctalia.notifyError(errorTitle, noctalia.tr("notify.region-picker-missing"))
-            return
-        end
-        cmd = [[slurp -f "%wx%h+%x+%y"]]
+local function pickRegionAsync(errorTitle, callback)
+    if not noctalia.commandExists("slurp") then
+      log("region capture: slurp not found")
+      noctalia.notifyError(errorTitle, noctalia.tr("notify.region-picker-missing"))
+      callback(nil)
+      return
     end
 
+    local picker = if cfg("region_dimensions") then "slurp -d" else "slurp"
+    local cmd = picker .. [[ -f "%wx%h+%x+%y"]]
+    log(`region capture: picking area ({cmd})`)
+    local ok = noctalia.runAsync(cmd, function(result)
+      local geo = noctalia.string.trim(result.stdout or "")
+      if result.exitCode ~= 0 or not geo:match("^%d+x%d+%+%-?%d+%+%-?%d+$") then
+        log("region capture: picker cancelled or return no geometry")
+        callback(nil)
+        return
+      end
+      log(`region capture: picked {geo}`)
+      callback(geo)
+    end)
+    if not ok then callback(nil) end
+end
+
+-- Pick a region then run `proceed` with regionGeometry set, guards reentry
+local function pickRegionThen(errorTitle, proceed)
     pickInProcess = true
-    local function finish(result)
+    pickRegionAsync(errorTitle, function(geo)
         pickInProcess = false
-        if state ~= "idle" then return end
-        local geo = noctalia.string.trim(result.stdout or "")
-        if result.exitCode == 0 and geo:match("^%d+x%d+%+%-?%d+%+%-?%d+$") then
-            regionGeometry = geo
-            proceed("region")
-        elseif result.exitCode == 0 and modifier and geo == "default" then
-            proceed(nil)
-        elseif bundled and (result.exitCode ~= 0 or geo ~= "cancel") then
-            log(`area picker failed: {result.stderr or "invalid response"}`)
-            noctalia.notifyError(errorTitle, noctalia.tr("notify.picker-failed"))
-        end
-    end
-    if not noctalia.runAsync(cmd, finish) then
-        finish({ exitCode = -1, stderr = "could not launch region picker" })
-    end
+        if state ~= "idle" or geo == nil then return end
+        regionGeometry = geo
+        proceed()
+    end)
 end
 
 local function buildGsrPrefix()
@@ -529,17 +527,14 @@ end
 
 -- ── Recording controls ───────────────────────────────────────────────────
 
-local function startRecording(focusedOutputName, sourceOverride, fromBar)
+local function startRecording(focusedOutputName, sourceOverride)
     if not isAvailable or state ~= "idle" or pickInProcess then return end
 
-    -- Re-enter without fromBar so a plain click uses the configured source
-    -- without probing twice. A configured region always needs a selection.
-    local binding = if fromBar then cfg("region_binding") else nil
-    local region = selectedVideoSource(sourceOverride) == "region" or binding == "region"
-    if regionGeometry == nil and (region or BINDINGS[binding]) then
-        pickRegionThen(noctalia.tr("notify.recording-failed"), function(source)
-            startRecording(focusedOutputName, source)
-        end, if region then nil else binding)
+    -- Region re-enters here with geometry set after the pick.
+    if selectedVideoSource(sourceOverride) == "region" and regionGeometry == nil then
+        pickRegionThen(noctalia.tr("notify.recording-failed"), function()
+            startRecording(focusedOutputName, sourceOverride)
+        end)
         return
     end
 
@@ -795,9 +790,7 @@ function onIpc(event, payload)
 
     log(`ipc '{event}' (state={state} source={sourceOverride or "config"} monitor={focusedOutputName or "?"})`)
 
-    if event == "bar-start" then
-        startRecording(focusedOutputName, nil, true)
-    elseif event == "start" then
+    if event == "start" then
         startRecording(focusedOutputName, sourceOverride)
     elseif event == "stop" then
         stopRecording()

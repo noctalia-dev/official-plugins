@@ -8,17 +8,36 @@
     "recording-failed": "Recording failed",
     "recording-saved": "Recording saved",
     "recording-stopped-early": "gpu-screen-recorder exited without saving. Check the Noctalia log for details.",
-    "picker-failed": "Could not open the area picker. Check Python, PyGObject, Pycairo, GTK 3 and gtk-layer-shell, or disable the area binding.",
     "region-picker-missing": "Install slurp to capture a region",
     "replay-active": "Replay buffer active",
     "replay-failed": "Replay failed",
     "replay-saved": "Replay saved",
     "replay-stopped": "Replay buffer stopped"
   },
-  "picker": {
-    "hint": "Drag to record an area    ·    Esc to cancel"
-  },
   "settings": {
+    "left_click": {
+      "label": "Left Click"
+    },
+    "right_click": {
+      "label": "Right Click"
+    },
+    "middle_click": {
+      "label": "Middle Click"
+    },
+    "click_actions": {
+      "toggle": "Toggle recording",
+      "region": "Record region",
+      "focused": "Record focused monitor",
+      "portal": "Record via portal",
+      "replay": "Start or save replay",
+      "replay-toggle": "Toggle replay buffer",
+      "replay-save": "Save replay",
+      "disabled": "Disabled"
+    },
+    "region_dimensions": {
+      "label": "Show Region Dimensions",
+      "description": "Show the width and height while dragging to select a region."
+    },
     "audio_bitrate": {
       "description": "0 = automatic (128 for Opus/FLAC, 160 for AAC); lower it for smaller files",
       "label": "Audio Bitrate (kbps)"
@@ -104,17 +123,6 @@
         "medium": "Medium",
         "ultra": "Ultra",
         "very_high": "Very High"
-      }
-    },
-    "region_binding": {
-      "description": "Use the bundled GTK picker. Hold the modifier until the crosshair appears, then drag on one monitor.",
-      "label": "Record Area Binding",
-      "options": {
-        "disabled": "Disabled",
-        "shift": "Shift + left click",
-        "ctrl": "Ctrl + left click",
-        "alt": "Alt + left click",
-        "region": "Left click"
       }
     },
     "region_indicator": {
