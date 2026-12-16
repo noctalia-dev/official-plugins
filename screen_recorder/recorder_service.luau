@@ -371,7 +371,8 @@ local function pickRegionAsync(errorTitle, callback)
       return
     end
 
-    local cmd = [[slurp -f "%wx%h+%x+%y"]]
+    local picker = if cfg("region_dimensions") then "slurp -d" else "slurp"
+    local cmd = picker .. [[ -f "%wx%h+%x+%y"]]
     log(`region capture: picking area ({cmd})`)
     local ok = noctalia.runAsync(cmd, function(result)
       local geo = noctalia.string.trim(result.stdout or "")

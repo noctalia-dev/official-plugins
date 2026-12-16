@@ -5,7 +5,7 @@
 # recording can be started even with no widget placed.
 # While a region capture is live, a [[layer]] dims everything outside the picked area.
 #
-# Click mapping (widget): left = stop capture/start recording, right = replay toggle/save,
+# Default click mapping (widget): left = stop capture/start recording, right = replay toggle/save,
 # middle = save replay. The shortcut mirrors left/right.
 #
 # Settings are plugin-level ([[setting]] at the root): one set shared by every
@@ -13,7 +13,7 @@
 
 id = "noctalia/screen_recorder"
 name = "Screen Recorder"
-version = "1.6.2"
+version = "1.7.0"
 plugin_api = 56
 author = "noctalia"
 license = "MIT"
@@ -33,6 +33,61 @@ options = [
   { value = "portal", label_key = "settings.video_source.options.portal" },
   { value = "region", label_key = "settings.video_source.options.region"},
 ]
+
+[[setting]]
+key = "left_click"
+type = "select"
+label_key = "settings.left_click.label"
+default = "toggle"
+options = [
+  { value = "toggle", label_key = "settings.click_actions.toggle" },
+  { value = "region", label_key = "settings.click_actions.region" },
+  { value = "focused", label_key = "settings.click_actions.focused" },
+  { value = "portal", label_key = "settings.click_actions.portal" },
+  { value = "replay", label_key = "settings.click_actions.replay" },
+  { value = "replay-toggle", label_key = "settings.click_actions.replay-toggle" },
+  { value = "replay-save", label_key = "settings.click_actions.replay-save" },
+  { value = "disabled", label_key = "settings.click_actions.disabled" },
+]
+
+[[setting]]
+key = "right_click"
+type = "select"
+label_key = "settings.right_click.label"
+default = "replay"
+options = [
+  { value = "toggle", label_key = "settings.click_actions.toggle" },
+  { value = "region", label_key = "settings.click_actions.region" },
+  { value = "focused", label_key = "settings.click_actions.focused" },
+  { value = "portal", label_key = "settings.click_actions.portal" },
+  { value = "replay", label_key = "settings.click_actions.replay" },
+  { value = "replay-toggle", label_key = "settings.click_actions.replay-toggle" },
+  { value = "replay-save", label_key = "settings.click_actions.replay-save" },
+  { value = "disabled", label_key = "settings.click_actions.disabled" },
+]
+
+[[setting]]
+key = "middle_click"
+type = "select"
+label_key = "settings.middle_click.label"
+default = "replay-save"
+options = [
+  { value = "toggle", label_key = "settings.click_actions.toggle" },
+  { value = "region", label_key = "settings.click_actions.region" },
+  { value = "focused", label_key = "settings.click_actions.focused" },
+  { value = "portal", label_key = "settings.click_actions.portal" },
+  { value = "replay", label_key = "settings.click_actions.replay" },
+  { value = "replay-toggle", label_key = "settings.click_actions.replay-toggle" },
+  { value = "replay-save", label_key = "settings.click_actions.replay-save" },
+  { value = "disabled", label_key = "settings.click_actions.disabled" },
+]
+
+[[setting]]
+key = "region_dimensions"
+type = "bool"
+label_key = "settings.region_dimensions.label"
+description_key = "settings.region_dimensions.description"
+default = false
 
 [[setting]]
 key = "region_indicator"
