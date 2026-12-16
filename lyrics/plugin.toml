@@ -88,6 +88,14 @@ entry = "bar.luau"
   default = true
 
   [[widget.setting]]
+  key = "track_fallback"
+  type = "bool"
+  label_key = "settings.track_fallback.label"
+  description_key = "settings.track_fallback.description"
+  default = false
+  visible_when = { key = "display_mode", values = ["lyrics", "toggle"] }
+
+  [[widget.setting]]
   key = "color"
   type = "color"
   label_key = "settings.bar_color.label"
