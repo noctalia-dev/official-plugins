@@ -83,6 +83,11 @@ local function liveRemaining()
     return pomo.remaining
 end
 
+function M.clearFlags()
+    pomo.flags = {}
+    pomo.nextFlagId = 1
+end
+
 function M.reset()
     pomo.pendingAuto = false
     pomo.state = "IDLE"
@@ -90,8 +95,6 @@ function M.reset()
     pomo.remaining = pomo.schedule[1] and pomo.schedule[1].duration or 0
     pomo.endsAt = 0
     pomo.sessionsCompleted = 0
-    pomo.flags = {}
-    pomo.nextFlagId = 1
 end
 
 function M.resetStage()
@@ -129,6 +132,9 @@ end
 function M.start()
     pomo.pendingAuto = false
     if (pomo.state == "IDLE" or pomo.state == "PAUSED") and pomo.remaining > 0 then
+        if pomo.state == "IDLE" and pomo.stageIdx == 1 and pomo.sessionsCompleted == 0 then
+            M.clearFlags()
+        end
         pomo.endsAt = utils.now() + pomo.remaining
         pomo.state = "RUNNING"
     end

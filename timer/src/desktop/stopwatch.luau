@@ -10,7 +10,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
     sw = sw or { state = "IDLE", elapsed = 0, display = "00:00", flags = {} }
     local o = opts or {}
     local color = o.color or "primary"
-    local showFlags = o.showFlags ~= false
+    local showFlags = o.showFlags == true
 
     local isRunning = sw.state == "RUNNING"
     local isPaused = sw.state == "PAUSED"
@@ -23,8 +23,8 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
     table.insert(
         rows,
         ui.row({ key = "desk-sw-header", gap = 4, align = "center", justify = "center" }, {
-            ui.glyph({ name = "stopwatch", size = 14, color = isRunning and color or "on_surface_variant" }),
-            ui.label({ text = tr("tab.stopwatch"), fontSize = 12, fontWeight = "medium", color = "on_surface_variant" }),
+            ui.glyph({ name = "stopwatch", size = 16, color = isRunning and color or "on_surface_variant" }),
+            ui.label({ text = tr("tab.stopwatch"), fontSize = 14, fontWeight = "medium", color = "on_surface_variant" }),
         })
     )
 
@@ -33,7 +33,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
         ui.label({
             key = "desk-sw-display",
             text = sw.display or "00:00",
-            fontSize = 38,
+            fontSize = 56,
             fontWeight = "bold",
             color = timeColor,
             textAlign = "center",
@@ -50,7 +50,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
             glyph = "refresh",
             text = tr("reset"),
             variant = "ghost",
-            controlSize = "sm",
+            controlSize = "md",
             enabled = isActive or sw.elapsed > 0,
             onClick = function()
                 common.cmd("sw", "reset")
@@ -61,7 +61,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
             glyph = toggleGlyph,
             text = toggleText,
             variant = toggleVariant,
-            controlSize = "sm",
+            controlSize = "md",
             onClick = function()
                 if isRunning then
                     common.cmd("sw", "pause")
@@ -74,7 +74,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
             key = "desk-sw-flag",
             glyph = "flag",
             variant = "ghost",
-            controlSize = "sm",
+            controlSize = "md",
             enabled = isActive,
             onClick = function()
                 common.cmd("sw", "flag", "")
@@ -98,7 +98,7 @@ function M.render(sw: any?, opts: { color: string?, showFlags: boolean? }?)
         )
     end
 
-    return ui.column({ gap = 8, align = "center" }, rows)
+    return ui.column({ gap = 12, align = "center" }, rows)
 end
 
 return M

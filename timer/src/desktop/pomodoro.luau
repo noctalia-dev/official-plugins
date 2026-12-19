@@ -46,11 +46,6 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
 
     local rows = {}
 
-    local banner = common.ringBanner(ringing)
-    if banner then
-        table.insert(rows, banner)
-    end
-
     local stageIcon = pomo.stageType == "work" and "brain" or "coffee"
     table.insert(
         rows,
@@ -66,16 +61,6 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
                 text = string.format("%d/%d", pomo.stageIdx or 1, pomo.stageCount or 4),
                 fontSize = 11,
                 color = "on_surface_variant",
-            }),
-            ui.button({
-                key = "desk-pomo-loop-" .. tostring(pomo.looping),
-                glyph = pomo.looping and "repeat" or "repeat-off",
-                variant = pomo.looping and "primary" or "ghost",
-                controlSize = "sm",
-                tooltip = pomo.looping and tr("pomo.loop_on") or tr("pomo.loop_off"),
-                onClick = function()
-                    common.cmd("pomo", "toggle_loop")
-                end,
             }),
             ui.label({
                 text = string.format("✓ %d", pomo.sessionsCompleted or 0),
@@ -108,13 +93,15 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
 
     table.insert(
         rows,
-        ui.label({
-            key = "desk-pomo-display",
-            text = pomo.display or "25:00",
-            fontSize = 38,
-            fontWeight = "bold",
-            color = timeColor,
-            textAlign = "center",
+        ui.row({ key = "desk-pomo-clock-row", gap = 12, align = "center", justify = "center" }, {
+            ui.label({
+                key = "desk-pomo-display",
+                text = pomo.display or "25:00",
+                fontSize = 38,
+                fontWeight = "bold",
+                color = timeColor,
+                textAlign = "center",
+            }),
         })
     )
 
@@ -136,12 +123,39 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
         rows,
         ui.row({ key = "desk-pomo-adjust", gap = 4, justify = "center" }, {
             ui.button({
+                key = "desk-padj--5m",
+                text = "-5m",
+                variant = "ghost",
+                controlSize = "sm",
+                onClick = function()
+                    common.cmd("pomo", "adjust_remaining", -300)
+                end,
+            }),
+            ui.button({
                 key = "desk-padj--1m",
                 text = "-1m",
                 variant = "ghost",
                 controlSize = "sm",
                 onClick = function()
                     common.cmd("pomo", "adjust_remaining", -60)
+                end,
+            }),
+            ui.button({
+                key = "desk-padj--30s",
+                text = "-30s",
+                variant = "ghost",
+                controlSize = "sm",
+                onClick = function()
+                    common.cmd("pomo", "adjust_remaining", -30)
+                end,
+            }),
+            ui.button({
+                key = "desk-padj-+30s",
+                text = "+30s",
+                variant = "ghost",
+                controlSize = "sm",
+                onClick = function()
+                    common.cmd("pomo", "adjust_remaining", 30)
                 end,
             }),
             ui.button({
@@ -153,6 +167,15 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
                     common.cmd("pomo", "adjust_remaining", 60)
                 end,
             }),
+            ui.button({
+                key = "desk-padj-+5m",
+                text = "+5m",
+                variant = "ghost",
+                controlSize = "sm",
+                onClick = function()
+                    common.cmd("pomo", "adjust_remaining", 300)
+                end,
+            }),
         })
     )
 
@@ -161,6 +184,16 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
     local toggleVariant = isRunning and "secondary" or "primary"
 
     local controls = {
+        ui.button({
+            key = "desk-pomo-loop-" .. tostring(pomo.looping),
+            glyph = pomo.looping and "repeat" or "repeat-off",
+            variant = pomo.looping and "primary" or "ghost",
+            controlSize = "sm",
+            onClick = function()
+                common.cmd("pomo", "toggle_loop")
+            end,
+        }),
+
         ui.button({
             key = "desk-pomo-reset",
             glyph = "refresh",
@@ -190,7 +223,6 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
         ui.button({
             key = "desk-pomo-skip",
             glyph = "player-skip-forward",
-            text = tr("pomo.skip"),
             variant = "ghost",
             controlSize = "sm",
             enabled = isActive,
@@ -199,7 +231,16 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
             end,
         }),
     }
-    table.insert(rows, ui.row({ key = "desk-pomo-controls", gap = 6, justify = "center" }, controls))
+    table.insert(
+        rows,
+        ui.row({
+            key = "desk-pomo-controls-row",
+            gap = 6,
+            justify = "center",
+            align = "center",
+            width = common.WIDGET_WIDTH - 24,
+        }, controls)
+    )
 
     return ui.column({ gap = 8, align = "center" }, rows)
 end

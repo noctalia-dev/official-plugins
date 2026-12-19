@@ -37,11 +37,6 @@ function M.render(tmr: any?, ringing: any?, opts: { color: string?, showProgress
 
     local rows = {}
 
-    local banner = common.ringBanner(ringing)
-    if banner then
-        table.insert(rows, banner)
-    end
-
     table.insert(
         rows,
         ui.row({ key = "desk-tmr-header", gap = 4, align = "center", justify = "center" }, {

@@ -13,8 +13,7 @@
   "flags_label": "Flags",
   "pause": "Pause",
   "pomo": {
-    "loop_off": "Loop: off",
-    "loop_on": "Loop: on",
+    "loop": "Loop",
     "reset_all": "Reset All",
     "skip": "Skip"
   },

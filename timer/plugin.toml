@@ -176,6 +176,22 @@ entry = "desktop.luau"
   ]
 
   [[desktop_widget.setting]]
+  key = "priority_order"
+  type = "select"
+  label_key = "settings.priority_order.label"
+  description_key = "settings.priority_order.description"
+  default = "timer,sw,pomo"
+  visible_when = { key = "mode", values = ["smart"] }
+  options = [
+    { value = "timer,sw,pomo", label_key = "settings.priority_order.tsp" },
+    { value = "timer,pomo,sw", label_key = "settings.priority_order.tps" },
+    { value = "sw,timer,pomo", label_key = "settings.priority_order.stp" },
+    { value = "sw,pomo,timer", label_key = "settings.priority_order.spt" },
+    { value = "pomo,timer,sw", label_key = "settings.priority_order.pts" },
+    { value = "pomo,sw,timer", label_key = "settings.priority_order.pst" },
+  ]
+
+  [[desktop_widget.setting]]
   key = "color"
   type = "color"
   label_key = "settings.color.label"

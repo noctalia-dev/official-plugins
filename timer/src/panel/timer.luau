@@ -10,6 +10,7 @@ local renamingFlagId = nil
 local renameDraft = ""
 local timerInputStr = ""
 local timerInputKey = 0
+local lastState = "IDLE"
 
 local function setRenamingFlagId(id)
     renamingFlagId = id
@@ -64,6 +65,12 @@ function M.render()
     local isDone = tmr.state == "DONE"
     local isActive = isRunning or isPaused
 
+    if isIdle and lastState ~= "IDLE" then
+        timerInputStr = ""
+        timerInputKey += 1
+    end
+    lastState = tmr.state
+
     local clockColor = isDone and "error"
         or (isRunning and "primary" or (isPaused and "on_surface_variant" or "on_surface_variant/0.5"))
     local clock = ui.column({ align = "center", gap = 8 }, {
@@ -88,7 +95,10 @@ function M.render()
                     common.cmd("timer", "set", common.parseTimeStr(v))
                 end,
                 onSubmit = function(v)
-                    common.cmd("timer", "set_start", common.parseTimeStr(v ~= nil and v ~= "" and v or timerInputStr))
+                    local secs = common.parseTimeStr(v ~= nil and v ~= "" and v or timerInputStr)
+                    timerInputStr = ""
+                    timerInputKey += 1
+                    common.cmd("timer", "set_start", secs)
                 end,
             }),
             ui.row({ gap = 6, justify = "space_between" }, presetButtons()),
@@ -195,6 +205,9 @@ function M.render()
     table.insert(parts, clock)
     if inputSection then
         table.insert(parts, inputSection)
+    end
+    if inputSection and not isDone then
+        table.insert(parts, ui.separator({}))
     end
     if not isDone then
         table.insert(parts, adjustRow)

@@ -78,15 +78,6 @@ function M.render()
             fontSize = 11,
             color = "on_surface_variant",
         }),
-        ui.button({
-            key = "loop-" .. tostring(pomo.looping),
-            glyph = pomo.looping and "repeat" or "repeat-off",
-            variant = pomo.looping and "primary" or "ghost",
-            tooltip = pomo.looping and tr("pomo.loop_on") or tr("pomo.loop_off"),
-            onClick = function()
-                common.cmd("pomo", "toggle_loop")
-            end,
-        }),
         ui.label({
             text = string.format("✓ %d", pomo.sessionsCompleted),
             fontSize = 11,
@@ -112,7 +103,16 @@ function M.render()
 
     local adjustRow = ui.row({ gap = 6, justify = "center" }, {
         ui.button({
-            key = "padj--60",
+            key = "padj--5m",
+            text = "-5m",
+            variant = "ghost",
+            controlSize = "sm",
+            onClick = function()
+                common.cmd("pomo", "adjust_remaining", -300)
+            end,
+        }),
+        ui.button({
+            key = "padj--1m",
             text = "-1m",
             variant = "ghost",
             controlSize = "sm",
@@ -121,7 +121,25 @@ function M.render()
             end,
         }),
         ui.button({
-            key = "padj-60",
+            key = "padj--30s",
+            text = "-30s",
+            variant = "ghost",
+            controlSize = "sm",
+            onClick = function()
+                common.cmd("pomo", "adjust_remaining", -30)
+            end,
+        }),
+        ui.button({
+            key = "padj-+30s",
+            text = "+30s",
+            variant = "ghost",
+            controlSize = "sm",
+            onClick = function()
+                common.cmd("pomo", "adjust_remaining", 30)
+            end,
+        }),
+        ui.button({
+            key = "padj-+1m",
             text = "+1m",
             variant = "ghost",
             controlSize = "sm",
@@ -129,14 +147,24 @@ function M.render()
                 common.cmd("pomo", "adjust_remaining", 60)
             end,
         }),
+        ui.button({
+            key = "padj-+5m",
+            text = "+5m",
+            variant = "ghost",
+            controlSize = "sm",
+            onClick = function()
+                common.cmd("pomo", "adjust_remaining", 300)
+            end,
+        }),
     })
 
-    local controls = ui.row({ gap = 6, justify = "center" }, {
+    local controls_1 = ui.row({ gap = 6, justify = "center" }, {
         ui.button({
             key = "pctl-reset",
             glyph = "refresh",
             text = tr("reset"),
             variant = "ghost",
+            flexGrow = 1,
             enabled = isActive or isDone,
             onClick = function()
                 common.cmd("pomo", "reset")
@@ -162,6 +190,7 @@ function M.render()
             glyph = "player-skip-forward",
             text = tr("pomo.skip"),
             variant = "ghost",
+            flexGrow = 1,
             enabled = isActive,
             onClick = function()
                 common.cmd("pomo", "skip")
@@ -169,26 +198,42 @@ function M.render()
         }),
     })
 
-    local flagBtn = ui.button({
-        key = "pctl-flag",
-        glyph = "flag",
-        text = tr("flag"),
-        variant = "ghost",
-        enabled = isActive,
-        onClick = function()
-            common.cmd("pomo", "flag", "")
-        end,
-    })
+    local controls_2 = ui.row({ gap = 6, justify = "center" }, {
 
-    local resetAll = ui.button({
-        key = "pctl-reset-all",
-        glyph = "rotate",
-        text = tr("pomo.reset_all"),
-        variant = "ghost",
-        enabled = pomo.sessionsCompleted > 0 or pomo.stageIdx > 1 or isActive,
-        onClick = function()
-            common.cmd("pomo", "reset_all")
-        end,
+        ui.button({
+            key = "pctl-reset-all",
+            glyph = "rotate",
+            text = tr("pomo.reset_all"),
+            variant = "ghost",
+            flexGrow = 1,
+            enabled = pomo.sessionsCompleted > 0 or pomo.stageIdx > 1 or isActive,
+            onClick = function()
+                common.cmd("pomo", "reset_all")
+            end,
+        }),
+
+        ui.button({
+            key = "loop-" .. tostring(pomo.looping),
+            glyph = pomo.looping and "repeat" or "repeat-off",
+            text = tr("pomo.loop"),
+            variant = pomo.looping and "primary" or "ghost",
+            flexGrow = 1,
+            onClick = function()
+                common.cmd("pomo", "toggle_loop")
+            end,
+        }),
+
+        ui.button({
+            key = "pctl-flag",
+            glyph = "flag",
+            text = tr("flag"),
+            variant = "ghost",
+            flexGrow = 1,
+            enabled = isActive,
+            onClick = function()
+                common.cmd("pomo", "flag", "")
+            end,
+        }),
     })
 
     local parts = {
@@ -196,11 +241,8 @@ function M.render()
         dotRow,
         clock,
         adjustRow,
-        controls,
-        ui.row({ gap = 6, justify = "space_between", align = "center" }, {
-            resetAll,
-            flagBtn,
-        }),
+        controls_1,
+        controls_2,
     }
 
     local flagsSection =

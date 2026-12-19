@@ -7,7 +7,7 @@ An all-in-one timekeeping suite — Alarms, Stopwatch, Countdown Timer, and a co
 | Field | Value |
 | - | - |
 | ID | `noctalia/timer` |
-| Entries | Service: `timer`; Bar widget: `bar`; Panel: `panel`; Desktop widgets: `desktop` |
+| Entries | Service: `timer`; Bar widget: `bar`; Panel: `panel`; Desktop widget: `desktop` |
 
 ## Features
 
@@ -26,7 +26,7 @@ Add desktop widgets from Noctalia's desktop-widget editor (`noctalia msg desktop
 
 1. **`noctalia/timer:desktop`** (Unified / Countdown Timer):
    - Supports setting `mode` (`timer`, `stopwatch`, `pomodoro`, `smart`). Default is `timer`.
-   - `Smart` mode setting allows settings a priority order just like the bar widget. Default is (T > P > S)
+   - `Smart` mode allows setting a priority order just like the bar widget. Default is `T > S > P`
    - Large formatted time display, progress bar, quick `-5m`/`-1m`/`-30s`/`+30s`/`+1m`/`+5m` adjust buttons, Reset, Start/Pause, and Flag controls.
 
 All desktop widgets reflect live state from the headless service and display an interactive dismiss banner whenever an alert is ringing.

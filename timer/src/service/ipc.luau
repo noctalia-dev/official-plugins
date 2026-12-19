@@ -244,6 +244,7 @@ local function handleTimer(action: string, args: string?)
             tmr.publish()
         end
     elseif action == "reset" then
+        tmr.clearFlags()
         tmr.reset()
         stopRingFor("timer")
         tmr.publish()
@@ -314,6 +315,7 @@ local function handlePomodoro(action: string, args: string?)
         pomoMod.resetStage()
         stopRingFor("pomo")
     elseif action == "reset_all" then
+        pomoMod.clearFlags()
         pomoMod.reset()
         stopRingFor("pomo")
     elseif action == "loop" then

@@ -49,6 +49,7 @@ local function dispatch(cmd)
         elseif action == "pause" then
             tmr.pause()
         elseif action == "reset" then
+            tmr.clearFlags()
             tmr.reset()
             stopRingFor("timer")
         elseif action == "set" and type(payload) == "number" then
@@ -75,6 +76,7 @@ local function dispatch(cmd)
             pomoMod.resetStage()
             stopRingFor("pomo")
         elseif action == "reset_all" then
+            pomoMod.clearFlags()
             pomoMod.reset()
             stopRingFor("pomo")
         elseif action == "toggle_loop" then

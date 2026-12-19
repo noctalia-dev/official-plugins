@@ -41,8 +41,14 @@ function M.getRemaining()
     return liveRemaining()
 end
 
+function M.clearFlags()
+    tmr.flags = {}
+    tmr.nextFlagId = 1
+end
+
 function M.startCountdown(seconds)
     seconds = math.min(MAX_SECONDS, math.max(1, math.floor(seconds)))
+    M.clearFlags()
     tmr.remaining = seconds
     tmr.duration = seconds
     tmr.endsAt = utils.now() + seconds
@@ -53,6 +59,7 @@ function M.start()
     if tmr.remaining > 0 and (tmr.state == "IDLE" or tmr.state == "PAUSED") then
         if tmr.state == "IDLE" then
             tmr.duration = tmr.remaining
+            M.clearFlags()
         end
         tmr.endsAt = utils.now() + tmr.remaining
         tmr.state = "RUNNING"
@@ -71,8 +78,6 @@ function M.reset()
     tmr.remaining = 0
     tmr.duration = 0
     tmr.endsAt = 0
-    tmr.flags = {}
-    tmr.nextFlagId = 1
 end
 
 function M.set(seconds)
