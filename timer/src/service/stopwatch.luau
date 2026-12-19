@@ -4,10 +4,10 @@ local utils = require("./utils.luau")
 local flags = require("./flags.luau")
 
 local sw = {
-    state     = "IDLE",
-    elapsed   = 0,
+    state = "IDLE",
+    elapsed = 0,
     startedAt = 0,
-    flags     = {},
+    flags = {},
     nextFlagId = 1,
 }
 
@@ -21,10 +21,10 @@ end
 local function snapshot()
     local live = liveElapsed()
     return {
-        state   = sw.state,
+        state = sw.state,
         elapsed = live,
         display = utils.fmtTime(live),
-        flags   = sw.flags,
+        flags = sw.flags,
     }
 end
 
@@ -39,22 +39,22 @@ end
 function M.start()
     if sw.state == "IDLE" or sw.state == "PAUSED" then
         sw.startedAt = utils.now()
-        sw.state     = "RUNNING"
+        sw.state = "RUNNING"
     end
 end
 
 function M.pause()
     if sw.state == "RUNNING" then
         sw.elapsed = sw.elapsed + (utils.now() - sw.startedAt)
-        sw.state   = "PAUSED"
+        sw.state = "PAUSED"
     end
 end
 
 function M.reset()
-    sw.state     = "IDLE"
-    sw.elapsed   = 0
+    sw.state = "IDLE"
+    sw.elapsed = 0
     sw.startedAt = 0
-    sw.flags     = {}
+    sw.flags = {}
     sw.nextFlagId = 1
 end
 

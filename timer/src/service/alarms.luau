@@ -6,7 +6,9 @@ local ring = require("./ring.luau")
 M.alarms = {}
 
 local persistCallback = nil
-function M.setPersistCallback(cb) persistCallback = cb end
+function M.setPersistCallback(cb)
+    persistCallback = cb
+end
 
 -- os.time() reads its table as UTC while os.date("*t") gives local time, so a
 -- wall-clock hh:mm has to be shifted by the local UTC offset. The offset is
@@ -31,17 +33,19 @@ local function nextFire(hh, mm, days)
             if #days == 0 then
                 return candidate
             end
-            local w  = os.date("*t", candidate).wday
+            local w = os.date("*t", candidate).wday
             local wd = w == 1 and 7 or w - 1
             for _, d in ipairs(days) do
-                if d == wd then return candidate end
+                if d == wd then
+                    return candidate
+                end
             end
         end
     end
     return nil
 end
 
-local MAX_LABEL  = 64
+local MAX_LABEL = 64
 local MAX_ALARMS = 100
 
 -- Clamp untrusted alarm fields coming from command payloads / disk.
@@ -68,7 +72,9 @@ local DEFAULT_LABEL = "Alarm"
 -- An alarm's id is its position in the list, so the "#n" shown in the panel
 -- is what the IPC toggle/remove commands expect.
 local function renumber()
-    for i, a in ipairs(M.alarms) do a.id = i end
+    for i, a in ipairs(M.alarms) do
+        a.id = i
+    end
 end
 
 function M.publish()
@@ -76,19 +82,23 @@ function M.publish()
 end
 
 function M.add(label, hh, mm, days)
-    if #M.alarms >= MAX_ALARMS then return nil end
+    if #M.alarms >= MAX_ALARMS then
+        return nil
+    end
     label, hh, mm, days = sanitize(label, hh, mm, days)
     local entry = {
-        id       = #M.alarms + 1,
-        label    = label ~= "" and label or DEFAULT_LABEL,
-        hh       = hh,
-        mm       = mm,
-        enabled  = true,
-        days     = days,
+        id = #M.alarms + 1,
+        label = label ~= "" and label or DEFAULT_LABEL,
+        hh = hh,
+        mm = mm,
+        enabled = true,
+        days = days,
         nextFire = nextFire(hh, mm, days),
     }
     table.insert(M.alarms, entry)
-    if persistCallback then persistCallback() end
+    if persistCallback then
+        persistCallback()
+    end
     M.publish()
     return entry
 end
@@ -101,7 +111,9 @@ function M.remove(id)
         end
     end
     renumber()
-    if persistCallback then persistCallback() end
+    if persistCallback then
+        persistCallback()
+    end
     M.publish()
 end
 
@@ -115,7 +127,9 @@ function M.toggle(id)
             break
         end
     end
-    if persistCallback then persistCallback() end
+    if persistCallback then
+        persistCallback()
+    end
     M.publish()
 end
 
@@ -123,15 +137,17 @@ function M.edit(id, label, hh, mm, days)
     label, hh, mm, days = sanitize(label, hh, mm, days)
     for _, a in ipairs(M.alarms) do
         if a.id == id then
-            a.label  = label ~= "" and label or DEFAULT_LABEL
-            a.hh     = hh
-            a.mm     = mm
-            a.days   = days
+            a.label = label ~= "" and label or DEFAULT_LABEL
+            a.hh = hh
+            a.mm = mm
+            a.days = days
             a.nextFire = a.enabled and nextFire(hh, mm, days) or nil
             break
         end
     end
-    if persistCallback then persistCallback() end
+    if persistCallback then
+        persistCallback()
+    end
     M.publish()
 end
 
@@ -146,12 +162,11 @@ function M.tick()
             if graceMin > 0 and t - a.nextFire > graceMin * 60 then
                 noctalia.notifyError("Missed alarm", string.format("%s (%02d:%02d)", a.label, a.hh, a.mm))
             else
-                noctalia.state.set("timer.alarm_fired", tostring(a.id))
                 ring.alertFor("alarm", "⏰ Alarm", a.label, a.label)
             end
             if #a.days == 0 then
                 -- One-time alarm: switch it off but keep it in the list.
-                a.enabled  = false
+                a.enabled = false
                 a.nextFire = nil
             else
                 a.nextFire = nextFire(a.hh, a.mm, a.days)
@@ -160,13 +175,17 @@ function M.tick()
         end
     end
     if changed then
-        if persistCallback then persistCallback() end
+        if persistCallback then
+            persistCallback()
+        end
         M.publish()
     end
 end
 
 function M.load(saved)
-    if type(saved) ~= "table" then return end
+    if type(saved) ~= "table" then
+        return
+    end
     if type(saved.alarms) == "table" then
         M.alarms = {}
         for _, a in ipairs(saved.alarms) do
@@ -175,7 +194,9 @@ function M.load(saved)
                 local entry = {
                     id = #M.alarms + 1,
                     label = label ~= "" and label or DEFAULT_LABEL,
-                    hh = hh, mm = mm, days = days,
+                    hh = hh,
+                    mm = mm,
+                    days = days,
                     enabled = a.enabled == true,
                 }
                 if entry.enabled then

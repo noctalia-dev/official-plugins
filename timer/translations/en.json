@@ -4,7 +4,6 @@
     "add_title": "New Alarm",
     "edit_title": "Edit Alarm",
     "empty": "No alarms yet \u2014 add one with +",
-    "every_day": "Every day",
     "label_placeholder": "Alarm label",
     "repeat_label": "Repeat on",
     "weekdays": "Weekdays"
@@ -133,11 +132,5 @@
     "delete": "Delete",
     "edit": "Edit",
     "settings": "Plugin settings"
-  },
-  "ui": {
-    "pause": "Pause",
-    "reset": "Reset",
-    "resume": "Resume",
-    "start": "Start"
   }
 }

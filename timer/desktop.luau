@@ -53,17 +53,23 @@ local function render()
 end
 
 noctalia.state.watch("timer.timer", function(v)
-    if v then tmr = v end
+    if v then
+        tmr = v
+    end
     render()
 end)
 
 noctalia.state.watch("timer.sw", function(v)
-    if v then sw = v end
+    if v then
+        sw = v
+    end
     render()
 end)
 
 noctalia.state.watch("timer.pomo", function(v)
-    if v then pomo = v end
+    if v then
+        pomo = v
+    end
     render()
 end)
 

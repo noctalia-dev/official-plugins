@@ -20,28 +20,35 @@ end
 alarmsMod.setPersistCallback(persistData)
 
 local function stopRingFor(mode)
-    if ring.isActive() and ring.getMode() == mode then ring.stop() end
+    if ring.isActive() and ring.getMode() == mode then
+        ring.stop()
+    end
 end
 
 local function dispatch(cmd)
-    local mode    = cmd.mode
-    local action  = cmd.action
+    local mode = cmd.mode
+    local action = cmd.action
     local payload = cmd.payload
 
     if mode == "sw" then
-        if action == "start"       then sw.start()
-        elseif action == "pause"   then sw.pause()
-        elseif action == "reset"   then sw.reset()
-        elseif action == "flag"    then sw.flag(payload)
+        if action == "start" then
+            sw.start()
+        elseif action == "pause" then
+            sw.pause()
+        elseif action == "reset" then
+            sw.reset()
+        elseif action == "flag" then
+            sw.flag(payload)
         elseif action == "rename_flag" and type(payload) == "table" then
             sw.renameFlag(payload.id, payload.name)
         end
         sw.publish()
-
     elseif mode == "timer" then
-        if action == "start"       then tmr.start()
-        elseif action == "pause"   then tmr.pause()
-        elseif action == "reset"   then
+        if action == "start" then
+            tmr.start()
+        elseif action == "pause" then
+            tmr.pause()
+        elseif action == "reset" then
             tmr.reset()
             stopRingFor("timer")
         elseif action == "set" and type(payload) == "number" then
@@ -51,17 +58,20 @@ local function dispatch(cmd)
             tmr.start()
         elseif action == "adjust" and type(payload) == "number" then
             tmr.adjust(payload)
-        elseif action == "flag"    then tmr.flag(payload)
+        elseif action == "flag" then
+            tmr.flag(payload)
         elseif action == "rename_flag" and type(payload) == "table" then
             tmr.renameFlag(payload.id, payload.name)
         end
         tmr.publish()
-
     elseif mode == "pomo" then
-        if action == "start"       then pomoMod.start()
-        elseif action == "pause"   then pomoMod.pause()
-        elseif action == "skip"    then pomoMod.skip()
-        elseif action == "reset"   then
+        if action == "start" then
+            pomoMod.start()
+        elseif action == "pause" then
+            pomoMod.pause()
+        elseif action == "skip" then
+            pomoMod.skip()
+        elseif action == "reset" then
             pomoMod.resetStage()
             stopRingFor("pomo")
         elseif action == "reset_all" then
@@ -71,12 +81,12 @@ local function dispatch(cmd)
             pomoMod.toggleLoop()
         elseif action == "adjust_remaining" and type(payload) == "number" then
             pomoMod.adjust(payload)
-        elseif action == "flag"    then pomoMod.flag(payload)
+        elseif action == "flag" then
+            pomoMod.flag(payload)
         elseif action == "rename_flag" and type(payload) == "table" then
             pomoMod.renameFlag(payload.id, payload.name)
         end
         pomoMod.publish()
-
     elseif mode == "alarm" then
         if type(payload) == "table" then
             if action == "add" then
@@ -89,16 +99,21 @@ local function dispatch(cmd)
         elseif action == "toggle" and payload ~= nil then
             alarmsMod.toggle(tonumber(payload))
         end
-
     elseif mode == "ring" then
         if action == "stop" then
             ring.stop()
             pomoMod.checkPending()
             -- Dismissing the ring also clears the finished (DONE) timer/pomodoro.
             local tState = noctalia.state.get("timer.timer")
-            if tState and tState.state == "DONE" then tmr.reset(); tmr.publish() end
+            if tState and tState.state == "DONE" then
+                tmr.reset()
+                tmr.publish()
+            end
             local pState = noctalia.state.get("timer.pomo")
-            if pState and pState.state == "DONE" then pomoMod.reset(); pomoMod.publish() end
+            if pState and pState.state == "DONE" then
+                pomoMod.reset()
+                pomoMod.publish()
+            end
         end
     end
 end
@@ -108,7 +123,9 @@ end
 -- Batching keeps commands issued in the same tick from overwriting each other.
 local lastNonce = 0
 noctalia.state.watch("timer.cmd", function(msg)
-    if type(msg) ~= "table" then return end
+    if type(msg) ~= "table" then
+        return
+    end
     local list = type(msg.batch) == "table" and msg.batch or { msg }
     for _, cmd in ipairs(list) do
         if type(cmd) == "table" and type(cmd.nonce) == "number" and cmd.nonce > lastNonce then

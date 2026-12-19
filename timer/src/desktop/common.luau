@@ -36,11 +36,11 @@ function M.ringBanner(ringing: any?)
     local title = (ringing.label ~= nil and ringing.label ~= "") and ringing.label or modeLabel
 
     return ui.column({
-        key     = "desk-ring-banner",
-        gap     = 6,
-        align   = "center",
-        fill    = "error/0.15",
-        radius  = 8,
+        key = "desk-ring-banner",
+        gap = 6,
+        align = "center",
+        fill = "error/0.15",
+        radius = 8,
         padding = 8,
     }, {
         ui.row({ gap = 6, align = "center" }, {
@@ -48,12 +48,12 @@ function M.ringBanner(ringing: any?)
             ui.label({ text = title, fontSize = 12, fontWeight = "bold", color = "error" }),
         }),
         ui.button({
-            key         = "desk-ring-stop",
-            glyph       = "player-stop",
-            text        = M.tr("ring.stop"),
+            key = "desk-ring-stop",
+            glyph = "player-stop",
+            text = M.tr("ring.stop"),
             controlSize = "sm",
-            variant     = "destructive",
-            onClick     = function()
+            variant = "destructive",
+            onClick = function()
                 M.cmd("ring", "stop")
             end,
         }),

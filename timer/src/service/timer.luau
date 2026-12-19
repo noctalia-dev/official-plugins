@@ -5,11 +5,11 @@ local ring = require("./ring.luau")
 local flags = require("./flags.luau")
 
 local tmr = {
-    state     = "IDLE",
+    state = "IDLE",
     remaining = 0,
-    duration  = 0,
-    endsAt    = 0,
-    flags     = {},
+    duration = 0,
+    endsAt = 0,
+    flags = {},
     nextFlagId = 1,
 }
 
@@ -25,11 +25,11 @@ end
 function M.publish()
     local r = liveRemaining()
     noctalia.state.set("timer.timer", {
-        state     = tmr.state,
+        state = tmr.state,
         remaining = r,
-        duration  = tmr.duration,
-        display   = utils.fmtTime(r),
-        flags     = tmr.flags,
+        duration = tmr.duration,
+        display = utils.fmtTime(r),
+        flags = tmr.flags,
     })
 end
 
@@ -44,39 +44,41 @@ end
 function M.startCountdown(seconds)
     seconds = math.min(MAX_SECONDS, math.max(1, math.floor(seconds)))
     tmr.remaining = seconds
-    tmr.duration  = seconds
-    tmr.endsAt    = utils.now() + seconds
-    tmr.state     = "RUNNING"
+    tmr.duration = seconds
+    tmr.endsAt = utils.now() + seconds
+    tmr.state = "RUNNING"
 end
 
 function M.start()
     if tmr.remaining > 0 and (tmr.state == "IDLE" or tmr.state == "PAUSED") then
-        if tmr.state == "IDLE" then tmr.duration = tmr.remaining end
+        if tmr.state == "IDLE" then
+            tmr.duration = tmr.remaining
+        end
         tmr.endsAt = utils.now() + tmr.remaining
-        tmr.state  = "RUNNING"
+        tmr.state = "RUNNING"
     end
 end
 
 function M.pause()
     if tmr.state == "RUNNING" then
         tmr.remaining = liveRemaining()
-        tmr.state     = "PAUSED"
+        tmr.state = "PAUSED"
     end
 end
 
 function M.reset()
-    tmr.state     = "IDLE"
+    tmr.state = "IDLE"
     tmr.remaining = 0
-    tmr.duration  = 0
-    tmr.endsAt    = 0
-    tmr.flags     = {}
+    tmr.duration = 0
+    tmr.endsAt = 0
+    tmr.flags = {}
     tmr.nextFlagId = 1
 end
 
 function M.set(seconds)
     if tmr.state == "IDLE" then
         tmr.remaining = math.min(MAX_SECONDS, math.max(0, math.floor(seconds)))
-        tmr.duration  = tmr.remaining
+        tmr.duration = tmr.remaining
     end
 end
 
@@ -86,7 +88,9 @@ function M.adjust(delta)
         tmr.endsAt = utils.now() + r
     else
         tmr.remaining = math.min(MAX_SECONDS, math.max(0, tmr.remaining + delta))
-        if tmr.state == "IDLE" then tmr.duration = tmr.remaining end
+        if tmr.state == "IDLE" then
+            tmr.duration = tmr.remaining
+        end
     end
 end
 
@@ -102,7 +106,7 @@ end
 function M.tick()
     if tmr.state == "RUNNING" then
         if utils.now() >= tmr.endsAt then
-            tmr.state     = "DONE"
+            tmr.state = "DONE"
             tmr.remaining = 0
             ring.alertFor("timer", "⏰ Timer", "Time's up!", "Timer")
         end
