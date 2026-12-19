@@ -2,6 +2,7 @@
 -- Shared flag/lap helpers for stopwatch, timer and pomodoro.
 -- `owner` is the mode table; it must have `flags` and `nextFlagId`.
 local M = {}
+local tr = noctalia.tr
 
 local MAX_FLAGS = 200
 local MAX_NAME = 40
@@ -21,7 +22,7 @@ function M.add(owner, name, extra)
     local clean = M.cleanName(name)
     local entry = {
         id = owner.nextFlagId,
-        name = clean ~= "" and clean or ("Flag " .. owner.nextFlagId),
+        name = clean ~= "" and clean or tr("flag_default", { n = owner.nextFlagId }),
         ts = nowS,
         tsWall = noctalia.formatTime("%H:%M:%S", nowS),
     }

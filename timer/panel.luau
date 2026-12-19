@@ -13,6 +13,7 @@ local pomodoroTab = require("./src/panel/pomodoro.luau")
 local activeTab = "stopwatch" -- "alarms" | "stopwatch" | "timer" | "pomodoro"
 local ringing = nil
 local isOpen = false
+local lastMinute = -1
 
 local render
 common.render = function()
@@ -72,7 +73,7 @@ render = function()
         return
     end
     local headerRow = ui.row({ gap = 6, align = "center" }, {
-        ui.label({ text = "Timer", fontSize = 14, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
+        ui.label({ text = tr("panel.title"), fontSize = 14, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
         ui.button({
             key = "header-settings",
             glyph = "settings",
@@ -131,6 +132,8 @@ function onOpen(_context)
     timerTab.tmr = noctalia.state.get("timer.timer") or timerTab.tmr
     pomodoroTab.pomo = noctalia.state.get("timer.pomo") or pomodoroTab.pomo
     alarmsTab.alarmList = noctalia.state.get("timer.alarms") or {}
+    lastMinute = math.floor(noctalia.nowMs() / 60000)
+    panel.setWantsSecondTicks(true)
     ringing = noctalia.state.get("timer.ringing")
     render()
 end
@@ -141,6 +144,17 @@ function onClose()
     stopwatchTab.closeForm()
     timerTab.closeForm()
     pomodoroTab.closeForm()
+end
+
+function update()
+    if not isOpen or activeTab ~= "alarms" then
+        return
+    end
+    local minute = math.floor(noctalia.nowMs() / 60000)
+    if minute ~= lastMinute then
+        lastMinute = minute
+        render()
+    end
 end
 
 noctalia.state.watch("timer.sw", function(v)
@@ -167,6 +181,7 @@ end)
 noctalia.state.watch("timer.alarms", function(v)
     if v then
         alarmsTab.alarmList = v
+        alarmsTab.syncForm()
     end
     render()
 end)

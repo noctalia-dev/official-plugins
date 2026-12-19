@@ -2,24 +2,75 @@
   "alarm": {
     "add_btn": "Add Alarm",
     "add_title": "New Alarm",
+    "daily": "Daily",
+    "day": {
+      "fri": "Fri",
+      "mon": "Mon",
+      "sat": "Sat",
+      "sun": "Sun",
+      "thu": "Thu",
+      "tue": "Tue",
+      "wed": "Wed"
+    },
+    "default_label": "Alarm",
     "edit_title": "Edit Alarm",
     "empty": "No alarms yet \u2014 add one with +",
+    "in_countdown": "in {time}",
+    "invalid_time": "Enter a valid time (00-23 : 00-59)",
     "label_placeholder": "Alarm label",
+    "missed_title": "Missed alarm",
+    "notif_title": "⏰ Alarm",
+    "once": "Once",
     "repeat_label": "Repeat on",
-    "weekdays": "Weekdays"
+    "weekdays": "Weekdays",
+    "weekend": "Weekend"
+  },
+  "bar": {
+    "click_to_open": "Timer \u2014 click to open",
+    "ringing": "Ringing",
+    "ringing_tip": "{label} \u2014 click to stop",
+    "state_done": "Done",
+    "state_paused": "Paused",
+    "state_running": "Running"
   },
   "cancel": "Cancel",
   "flag": "Flag",
+  "flag_default": "Flag {n}",
+  "flags_export": {
+    "pomodoro": "Pomodoro Flags:",
+    "stopwatch": "Stopwatch Flags:",
+    "timer": "Timer Flags:"
+  },
   "flags_label": "Flags",
+  "ipc": {
+    "alarm_added_body": "{time}{label}, rings in {countdown}",
+    "alarm_added_title": "Alarm Added",
+    "alarm_error_title": "Alarm Error",
+    "alarm_too_many": "Too many alarms",
+    "alarm_usage": "Usage: alarm add <HH:MM> [label] [once|daily|weekdays|weekend|1,2,3]"
+  },
+  "panel": {
+    "title": "Timer"
+  },
   "pause": "Pause",
   "pomo": {
+    "complete_body": "{stage} complete!",
+    "complete_label": "{stage} complete",
     "loop": "Loop",
+    "notif_title": "Pomodoro",
     "reset_all": "Reset All",
-    "skip": "Skip"
+    "skip": "Skip",
+    "stage": {
+      "long_break": "Long Break",
+      "short_break": "Short Break",
+      "stage": "Stage",
+      "work": "Focus"
+    }
   },
   "reset": "Reset",
   "resume": "Resume",
   "ring": {
+    "alert_default": "Alert",
     "stop": "Stop",
     "subtitle": "{mode} is ringing \u2014 tap Stop to silence"
   },
@@ -122,7 +173,9 @@
     "timer": "Timer"
   },
   "timer": {
+    "done_body": "Time's up!",
     "input_placeholder": "e.g. 2500 \u2192 25:00  or  1:30:00",
+    "notif_title": "⏰ Timer",
     "set_label": "Set duration"
   },
   "tip": {

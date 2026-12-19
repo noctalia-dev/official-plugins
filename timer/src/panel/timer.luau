@@ -228,7 +228,7 @@ function M.render()
                     controlSize = "sm",
                     tooltip = tr("tip.copy_flags"),
                     onClick = function()
-                        common.copyFlags("Timer Flags:", tmr.flags)
+                        common.copyFlags(tr("flags_export.timer"), tmr.flags)
                     end,
                 }),
             })

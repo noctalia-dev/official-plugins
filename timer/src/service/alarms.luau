@@ -2,6 +2,7 @@
 local M = {}
 local utils = require("./utils.luau")
 local ring = require("./ring.luau")
+local tr = noctalia.tr
 
 M.alarms = {}
 
@@ -67,15 +68,11 @@ local function sanitize(label, hh, mm, days)
     return label, hh, mm, clean
 end
 
-local DEFAULT_LABEL = "Alarm"
-
--- An alarm's id is its position in the list, so the "#n" shown in the panel
--- is what the IPC toggle/remove commands expect.
-local function renumber()
-    for i, a in ipairs(M.alarms) do
-        a.id = i
-    end
+local function defaultLabel()
+    return tr("alarm.default_label")
 end
+
+local nextId = 1
 
 function M.publish()
     noctalia.state.set("timer.alarms", M.alarms)
@@ -87,8 +84,8 @@ function M.add(label, hh, mm, days)
     end
     label, hh, mm, days = sanitize(label, hh, mm, days)
     local entry = {
-        id = #M.alarms + 1,
-        label = label ~= "" and label or DEFAULT_LABEL,
+        id = nextId,
+        label = label ~= "" and label or defaultLabel(),
         hh = hh,
         mm = mm,
         enabled = true,
@@ -96,6 +93,7 @@ function M.add(label, hh, mm, days)
         nextFire = nextFire(hh, mm, days),
     }
     table.insert(M.alarms, entry)
+    nextId += 1
     if persistCallback then
         persistCallback()
     end
@@ -110,7 +108,9 @@ function M.remove(id)
             break
         end
     end
-    renumber()
+    if #M.alarms == 0 then
+        nextId = 1
+    end
     if persistCallback then
         persistCallback()
     end
@@ -137,7 +137,7 @@ function M.edit(id, label, hh, mm, days)
     label, hh, mm, days = sanitize(label, hh, mm, days)
     for _, a in ipairs(M.alarms) do
         if a.id == id then
-            a.label = label ~= "" and label or DEFAULT_LABEL
+            a.label = label ~= "" and label or defaultLabel()
             a.hh = hh
             a.mm = mm
             a.days = days
@@ -160,9 +160,9 @@ function M.tick()
             -- instead of ringing at a random moment. 0 minutes means always ring.
             local graceMin = tonumber(noctalia.getConfig("alarm_missed_grace")) or 10
             if graceMin > 0 and t - a.nextFire > graceMin * 60 then
-                noctalia.notifyError("Missed alarm", string.format("%s (%02d:%02d)", a.label, a.hh, a.mm))
+                noctalia.notifyError(tr("alarm.missed_title"), string.format("%s (%02d:%02d)", a.label, a.hh, a.mm))
             else
-                ring.alertFor("alarm", "⏰ Alarm", a.label, a.label)
+                ring.alertFor("alarm", tr("alarm.notif_title"), a.label, a.label)
             end
             if #a.days == 0 then
                 -- One-time alarm: switch it off but keep it in the list.
@@ -186,14 +186,24 @@ function M.load(saved)
     if type(saved) ~= "table" then
         return
     end
+    local maxId = 0
     if type(saved.alarms) == "table" then
         M.alarms = {}
+        local seen = {}
         for _, a in ipairs(saved.alarms) do
             if type(a) == "table" and #M.alarms < MAX_ALARMS then
                 local label, hh, mm, days = sanitize(a.label, a.hh, a.mm, a.days)
+                local id = tonumber(a.id)
+                if not id or id < 1 or id ~= math.floor(id) or seen[id] then
+                    id = maxId + 1
+                end
+                seen[id] = true
+                if id > maxId then
+                    maxId = id
+                end
                 local entry = {
-                    id = #M.alarms + 1,
-                    label = label ~= "" and label or DEFAULT_LABEL,
+                    id = id,
+                    label = label ~= "" and label or defaultLabel(),
                     hh = hh,
                     mm = mm,
                     days = days,
@@ -207,7 +217,7 @@ function M.load(saved)
             end
         end
     end
-    renumber()
+    nextId = maxId + 1
 end
 
 return M

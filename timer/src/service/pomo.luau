@@ -21,17 +21,27 @@ local pomo = M.pomo
 
 local cfgSnapshot = ""
 
-local LABELS = { work = "Focus", short_break = "Short Break", long_break = "Long Break" }
+local tr = noctalia.tr
+
+local STAGE_KEYS = {
+    work = "pomo.stage.work",
+    short_break = "pomo.stage.short_break",
+    long_break = "pomo.stage.long_break",
+}
 
 local function stageLabel(stage)
     if stage == nil then
-        return LABELS.work
+        return tr(STAGE_KEYS.work)
     end
-    return LABELS[stage.type] or stage.label or "Stage"
+    local key = STAGE_KEYS[stage.type]
+    if key then
+        return tr(key)
+    end
+    return stage.label or tr("pomo.stage.stage")
 end
 
 local function newStage(kind, minutes)
-    return { type = kind, duration = minutes * 60, label = LABELS[kind] }
+    return { type = kind, duration = minutes * 60, label = tr(STAGE_KEYS[kind] or "pomo.stage.stage") }
 end
 
 local function buildSchedule(workMin, shortMin, longMin, sessions)
@@ -217,7 +227,12 @@ function M.tick()
             if stage and stage.type == "work" then
                 pomo.sessionsCompleted += 1
             end
-            ring.alertFor("pomo", "Pomodoro", slabel .. " complete!", slabel .. " complete")
+            ring.alertFor(
+                "pomo",
+                tr("pomo.notif_title"),
+                tr("pomo.complete_body", { stage = slabel }),
+                tr("pomo.complete_label", { stage = slabel })
+            )
 
             if not advance() then
                 M.publish()

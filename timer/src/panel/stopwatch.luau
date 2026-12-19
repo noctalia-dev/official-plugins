@@ -88,7 +88,7 @@ function M.render()
                     controlSize = "sm",
                     tooltip = tr("tip.copy_flags"),
                     onClick = function()
-                        common.copyFlags("Stopwatch Flags:", sw.flags)
+                        common.copyFlags(tr("flags_export.stopwatch"), sw.flags)
                     end,
                 }),
             })

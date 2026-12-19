@@ -59,7 +59,7 @@ noctalia msg plugin noctalia/timer:timer all <mode> <action> [args]
 
 A mode on its own toggles it.
 
-- **Times** are `40` (minutes), `25m`, `90s`, `1h30m` or `25:00`. Adjustments take a sign: `+5m`, `-30s`.
+- **Times** are `40` (seconds), `25m`, `90s`, `1h30m` or `25:00`. Adjustments take a sign: `+10` (seconds), `+5m`, `-30s`.
 - **Alarm days** are none (once), `daily` (or `everyday`), `weekdays`, `weekend` (or `weekends`) or numbers like `1,3,5` (1 = Mon, 7 = Sun). Quote a label that ends in a number. `<n>` is the `#` shown in the panel.
 
 **A few examples:**

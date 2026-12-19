@@ -10,7 +10,7 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
     pomo = pomo
         or {
             state = "IDLE",
-            stageLabel = "Focus",
+            stageLabel = tr("pomo.stage.work"),
             stageType = "work",
             remaining = 1500,
             duration = 1500,
@@ -52,7 +52,7 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
         ui.row({ key = "desk-pomo-header", gap = 6, align = "center", justify = "center" }, {
             ui.glyph({ name = stageIcon, size = 14, color = isRunning and color or "on_surface_variant" }),
             ui.label({
-                text = pomo.stageLabel or "Focus",
+                text = pomo.stageLabel or tr("pomo.stage.work"),
                 fontSize = 12,
                 fontWeight = "bold",
                 color = isRunning and color or "on_surface_variant",

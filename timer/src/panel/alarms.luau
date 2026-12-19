@@ -16,14 +16,38 @@ local alarmForm = {
     labelKey = 0,
     hhKey = 0,
     mmKey = 0,
+    timeErr = nil,
 }
 
 function M.closeForm()
     alarmForm.open = false
+    alarmForm.timeErr = nil
+end
+
+function M.syncForm()
+    if not alarmForm.open or alarmForm.editId == nil then
+        return
+    end
+    for _, a in ipairs(M.alarmList) do
+        if a.id == alarmForm.editId then
+            return
+        end
+    end
+    M.closeForm()
+    alarmForm.editId = nil
+    alarmForm.timeErr = nil
 end
 
 local function dayName(d)
-    local names = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+    local names = {
+        tr("alarm.day.mon"),
+        tr("alarm.day.tue"),
+        tr("alarm.day.wed"),
+        tr("alarm.day.thu"),
+        tr("alarm.day.fri"),
+        tr("alarm.day.sat"),
+        tr("alarm.day.sun"),
+    }
     return names[d] or "?"
 end
 
@@ -52,16 +76,16 @@ end
 local function daySummary(days)
     local count = #days
     if count == 0 then
-        return "Once"
+        return tr("alarm.once")
     end
     if count == 7 then
-        return "Daily"
+        return tr("alarm.daily")
     end
     if count == 5 and not isDaySelected(days, 6) and not isDaySelected(days, 7) then
         return tr("alarm.weekdays")
     end
     if count == 2 and isDaySelected(days, 6) and isDaySelected(days, 7) then
-        return "Weekend"
+        return tr("alarm.weekend")
     end
     local parts = {}
     local i = 1
@@ -103,10 +127,10 @@ end
 -- one clears the days (which highlights Once).
 local function presetRow()
     local presets = {
-        { key = "once", text = "Once", days = {} },
-        { key = "daily", text = "Daily", days = { 1, 2, 3, 4, 5, 6, 7 } },
+        { key = "once", text = tr("alarm.once"), days = {} },
+        { key = "daily", text = tr("alarm.daily"), days = { 1, 2, 3, 4, 5, 6, 7 } },
         { key = "weekdays", text = tr("alarm.weekdays"), days = { 1, 2, 3, 4, 5 } },
-        { key = "weekend", text = "Weekend", days = { 6, 7 } },
+        { key = "weekend", text = tr("alarm.weekend"), days = { 6, 7 } },
     }
     local buttons = {}
     for _, preset in ipairs(presets) do
@@ -126,6 +150,17 @@ local function presetRow()
         )
     end
     return ui.row({ gap = 4, justify = "space_between" }, buttons)
+end
+
+local function parseField(str, lim)
+    if type(str) ~= "string" or not str:match("^%s*%d+%s*$") then
+        return nil
+    end
+    local n = tonumber(str)
+    if n and n >= 0 and n <= lim then
+        return n
+    end
+    return nil
 end
 
 local function alarmFormView()
@@ -183,6 +218,13 @@ local function alarmFormView()
                 end,
             }),
         }),
+
+        alarmForm.timeErr and ui.label({
+            text = alarmForm.timeErr,
+            fontSize = 12,
+            color = "error",
+        }) or nil,
+
         ui.label({ text = tr("alarm.repeat_label"), fontSize = 11, color = "on_surface_variant" }),
         presetRow(),
         ui.row({ gap = 4, justify = "space_between" }, dayRow),
@@ -194,6 +236,7 @@ local function alarmFormView()
                 onClick = function()
                     alarmForm.open = false
                     alarmForm.editId = nil
+                    alarmForm.timeErr = nil
                     common.render()
                 end,
             }),
@@ -202,8 +245,13 @@ local function alarmFormView()
                 text = alarmForm.editId and tr("save") or tr("alarm.add_btn"),
                 variant = "primary",
                 onClick = function()
-                    local hh = math.max(0, math.min(23, tonumber(alarmForm.hhStr) or 0))
-                    local mm = math.max(0, math.min(59, tonumber(alarmForm.mmStr) or 0))
+                    local hh = parseField(alarmForm.hhStr, 23)
+                    local mm = parseField(alarmForm.mmStr, 59)
+                    if hh == nil or mm == nil then
+                        alarmForm.timeErr = tr("alarm.invalid_time")
+                        common.render()
+                        return
+                    end
                     if alarmForm.editId then
                         common.cmd("alarm", "edit", {
                             id = alarmForm.editId,
@@ -222,6 +270,7 @@ local function alarmFormView()
                     end
                     alarmForm.open = false
                     alarmForm.editId = nil
+                    alarmForm.timeErr = nil
                     common.render()
                 end,
             }),
@@ -234,7 +283,7 @@ local function alarmRow(a)
     local dayStr = daySummary(a.days)
     local nextStr = nil
     if a.enabled and a.nextFire then
-        nextStr = "in " .. common.fmtCountdown(a.nextFire - noctalia.nowMs() / 1000)
+        nextStr = tr("alarm.in_countdown", { time = common.fmtCountdown(a.nextFire - noctalia.nowMs() / 1000) })
     end
 
     return ui.row({
@@ -287,6 +336,7 @@ local function alarmRow(a)
                 alarmForm.labelKey += 1
                 alarmForm.hhKey += 1
                 alarmForm.mmKey += 1
+                alarmForm.timeErr = nil
                 common.render()
             end,
         }),
@@ -305,14 +355,6 @@ function M.render()
     local header = ui.row({ align = "center", gap = 6 }, {
         ui.label({ text = tr("tab.alarms"), fontSize = 14, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
         ui.button({
-            glyph = "refresh",
-            variant = "ghost",
-            tooltip = "Refresh next fire",
-            onClick = function()
-                common.render()
-            end,
-        }),
-        ui.button({
             glyph = "plus",
             variant = "primary",
             tooltip = tr("alarm.add_btn"),
@@ -326,6 +368,7 @@ function M.render()
                 alarmForm.labelKey += 1
                 alarmForm.hhKey += 1
                 alarmForm.mmKey += 1
+                alarmForm.timeErr = nil
                 common.render()
             end,
         }),

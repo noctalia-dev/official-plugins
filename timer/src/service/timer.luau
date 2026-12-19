@@ -3,6 +3,7 @@ local M = {}
 local utils = require("./utils.luau")
 local ring = require("./ring.luau")
 local flags = require("./flags.luau")
+local tr = noctalia.tr
 
 local tmr = {
     state = "IDLE",
@@ -113,7 +114,7 @@ function M.tick()
         if utils.now() >= tmr.endsAt then
             tmr.state = "DONE"
             tmr.remaining = 0
-            ring.alertFor("timer", "⏰ Timer", "Time's up!", "Timer")
+            ring.alertFor("timer", tr("timer.notif_title"), tr("timer.done_body"), tr("tab.timer"))
         end
         M.publish()
     end

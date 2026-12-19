@@ -9,6 +9,7 @@ local pomoMod = require("./pomo.luau")
 local alarmsMod = require("./alarms.luau")
 local ring = require("./ring.luau")
 local utils = require("./utils.luau")
+local tr = noctalia.tr
 
 local M = {}
 
@@ -20,7 +21,7 @@ end
 
 -- Parse duration strings into seconds.
 -- Supports:
---   - Plain numbers: treated as minutes (e.g. "40" -> 2400) for upstream compatibility
+--   - Plain numbers: treated as seconds (e.g. "40" -> 40 seconds)
 --   - Colons: "25:00" -> 1500, "1:30:00" -> 5400
 --   - Units: "40m", "30s", "1h", "1h30m"
 function M.parseDuration(s: string): number?
@@ -66,7 +67,7 @@ function M.parseDuration(s: string): number?
 
     local num = tonumber(s)
     if num and num > 0 and num < math.huge then
-        return math.floor(num * 60)
+        return math.floor(num)
     end
 
     return nil
@@ -337,25 +338,20 @@ local function handleAlarm(action: string, args: string?)
         if args and args ~= "" then
             local label, hh, mm, days = M.parseAlarmArgs(args)
             if hh == nil or mm == nil then
-                noctalia.notifyError(
-                    "Alarm Error",
-                    "Usage: alarm add <HH:MM> [label] [once|daily|weekdays|weekend|1,2,3]"
-                )
+                noctalia.notifyError(tr("ipc.alarm_error_title"), tr("ipc.alarm_usage"))
                 return
             end
             local alarm = alarmsMod.add(label, hh, mm, days)
             if alarm == nil then
-                noctalia.notifyError("Alarm Error", "Too many alarms")
+                noctalia.notifyError(tr("ipc.alarm_error_title"), tr("ipc.alarm_too_many"))
             else
                 noctalia.notify(
-                    "Alarm Added",
-                    string.format(
-                        "%02d:%02d%s, rings in %s",
-                        hh,
-                        mm,
-                        alarm.label ~= "" and (" - " .. alarm.label) or "",
-                        utils.fmtCountdown(alarm.nextFire - utils.now())
-                    )
+                    tr("ipc.alarm_added_title"),
+                    tr("ipc.alarm_added_body", {
+                        time = string.format("%02d:%02d", hh, mm),
+                        label = alarm.label ~= "" and (" - " .. alarm.label) or "",
+                        countdown = utils.fmtCountdown(alarm.nextFire - utils.now()),
+                    })
                 )
             end
         end

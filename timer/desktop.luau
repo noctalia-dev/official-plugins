@@ -21,7 +21,7 @@ local showDots = noctalia.getConfig("show_dots") ~= false
 
 local tmr = { state = "IDLE", remaining = 0, duration = 0, display = "00:00", flags = {} }
 local sw = { state = "IDLE", elapsed = 0, display = "00:00", flags = {} }
-local pomo = { state = "IDLE", remaining = 1500, duration = 1500, display = "25:00", stageLabel = "Focus" }
+local pomo = { state = "IDLE", remaining = 1500, duration = 1500, display = "25:00", stageLabel = noctalia.tr("pomo.stage.work") }
 local ringing = nil
 
 local DEFAULT_ORDER = "timer,sw,pomo"

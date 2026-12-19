@@ -6,7 +6,7 @@ local M = {}
 
 M.pomo = {
     state = "IDLE",
-    stageLabel = "Focus",
+    stageLabel = tr("pomo.stage.work"),
     stageType = "work",
     remaining = 0,
     duration = 1500,
@@ -259,7 +259,7 @@ function M.render()
                     controlSize = "sm",
                     tooltip = tr("tip.copy_flags"),
                     onClick = function()
-                        common.copyFlags("Pomodoro Flags:", pomo.flags)
+                        common.copyFlags(tr("flags_export.pomodoro"), pomo.flags)
                     end,
                 }),
             })

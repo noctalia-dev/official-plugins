@@ -4,10 +4,11 @@
 -- Shows active timers based on display mode (smart, all).
 
 local PANEL_ID = "noctalia/timer:panel"
+local tr = noctalia.tr
 
 local sw = { state = "IDLE", display = "00:00" }
 local tmr = { state = "IDLE", display = "00:00" }
-local pomo = { state = "IDLE", display = "25:00", stageType = "work", stageLabel = "Focus" }
+local pomo = { state = "IDLE", display = "25:00", stageType = "work", stageLabel = tr("pomo.stage.work") }
 local ringing = nil -- { mode, label, since } while an alert is ringing
 
 local DEFAULT_ORDER = "timer,sw,pomo"
@@ -71,13 +72,13 @@ end
 
 local function stateLabel(state)
     if state == "RUNNING" then
-        return "Running"
+        return tr("bar.state_running")
     end
     if state == "PAUSED" then
-        return "Paused"
+        return tr("bar.state_paused")
     end
     if state == "DONE" then
-        return "Done"
+        return tr("bar.state_done")
     end
     return ""
 end
@@ -156,24 +157,25 @@ local function render()
 
     local tooltipRows = {}
     if tmr.state ~= "IDLE" then
-        table.insert(tooltipRows, { key = "Timer", value = tmr.display .. " (" .. stateLabel(tmr.state) .. ")" })
+        table.insert(tooltipRows, { key = tr("tab.timer"), value = tmr.display .. " (" .. stateLabel(tmr.state) .. ")" })
     end
     if pomo.state ~= "IDLE" then
-        table.insert(tooltipRows, { key = "Pomodoro", value = pomo.display .. " · " .. (pomo.stageLabel or "") })
+        table.insert(tooltipRows, { key = tr("tab.pomodoro"), value = pomo.display .. " · " .. (pomo.stageLabel or "") })
     end
     if sw.state ~= "IDLE" then
-        table.insert(tooltipRows, { key = "Stopwatch", value = sw.display })
+        table.insert(tooltipRows, { key = tr("tab.stopwatch"), value = sw.display })
     end
     if type(ringing) == "table" then
+        local ringLabel = (ringing.label and ringing.label ~= "") and ringing.label or ringing.mode or ""
         table.insert(tooltipRows, 1, {
-            key = "Ringing",
-            value = (ringing.label ~= "" and ringing.label or ringing.mode or "") .. " — click to stop",
+            key = tr("bar.ringing"),
+            value = tr("bar.ringing_tip", { label = ringLabel }),
         })
     end
     if #tooltipRows > 0 then
         barWidget.setTooltip(tooltipRows)
     else
-        barWidget.setTooltip("Timer — click to open")
+        barWidget.setTooltip(tr("bar.click_to_open"))
     end
 end
 

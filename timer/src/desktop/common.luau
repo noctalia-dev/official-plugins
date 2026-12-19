@@ -26,7 +26,7 @@ function M.ringBanner(ringing: any?)
     end
 
     local mode = ringing.mode
-    local modeLabel = "Alert"
+    local modeLabel = M.tr("ring.alert_default")
     if mode == "alarm" then
         modeLabel = M.tr("tab.alarms")
     elseif mode == "timer" then
