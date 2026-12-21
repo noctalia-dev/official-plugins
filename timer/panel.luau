@@ -10,6 +10,7 @@ local stopwatchTab = require("./src/panel/stopwatch.luau")
 local timerTab = require("./src/panel/timer.luau")
 local pomodoroTab = require("./src/panel/pomodoro.luau")
 
+local VALID_TABS = { alarms = true, stopwatch = true, timer = true, pomodoro = true }
 local activeTab = "stopwatch" -- "alarms" | "stopwatch" | "timer" | "pomodoro"
 local ringing = nil
 local isOpen = false
@@ -30,6 +31,7 @@ local function tabButton(label, glyph, tab)
         onClick = function()
             if activeTab ~= tab then
                 activeTab = tab
+                common.cmd("panel", "set_tab", tab)
                 render()
             end
         end,
@@ -128,6 +130,15 @@ end
 
 function onOpen(_context)
     isOpen = true
+    local pref = noctalia.getConfig("default_tab") or "last"
+    if VALID_TABS[pref] then
+        activeTab = pref
+    else
+        local savedTab = noctalia.state.get("timer.last_tab")
+        if type(savedTab) == "string" and VALID_TABS[savedTab] then
+            activeTab = savedTab
+        end
+    end
     stopwatchTab.sw = noctalia.state.get("timer.sw") or stopwatchTab.sw
     timerTab.tmr = noctalia.state.get("timer.timer") or timerTab.tmr
     pomodoroTab.pomo = noctalia.state.get("timer.pomo") or pomodoroTab.pomo

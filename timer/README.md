@@ -7,7 +7,7 @@ An all-in-one timekeeping suite — Alarms, Stopwatch, Countdown Timer, and a co
 | Field | Value |
 | - | - |
 | ID | `noctalia/timer` |
-| Entries | Service: `timer`; Bar widget: `bar`; Panel: `panel`; Desktop widget: `desktop` |
+| Entries | Service: `timer`; Bar widget: `bar`; Panel: `panel`; Control-center shortcut: `toggle`; Desktop widget: `desktop` |
 
 ## Features
 
@@ -118,7 +118,8 @@ Per-widget settings are set in the widget's own settings; the rest are plugin-wi
 | `pomo_short_break` | 5 min | Short break length (1-240 min) |
 | `pomo_long_break` | 15 min | Long break at end of a cycle (0 = disabled, max 240) |
 | `pomo_sessions` | 4 | Focus sessions per cycle (1-12) |
-| `pomo_auto_start` | Off | Start the next stage automatically once the alert is dismissed |
+| `pomo_auto_start` | On | Start the next stage automatically once the alert is dismissed |
+| `default_tab` | Last opened | Which panel tab opens (`last`, `alarms`, `stopwatch`, `timer`, or `pomodoro`) |
 
 ---
 

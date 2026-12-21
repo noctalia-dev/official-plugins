@@ -27,13 +27,6 @@ entry = "bar.luau"
   ]
 
   [[widget.setting]]
-  key = "show_time"
-  type = "bool"
-  label_key = "settings.show_time.label"
-  description_key = "settings.show_time.description"
-  default = true
-
-  [[widget.setting]]
   key = "priority_order"
   type = "select"
   label_key = "settings.priority_order.label"
@@ -48,6 +41,13 @@ entry = "bar.luau"
     { value = "pomo,timer,sw", label_key = "settings.priority_order.pts" },
     { value = "pomo,sw,timer", label_key = "settings.priority_order.pst" },
   ]
+
+  [[widget.setting]]
+  key = "show_time"
+  type = "bool"
+  label_key = "settings.show_time.label"
+  description_key = "settings.show_time.description"
+  default = true
 
 # Alerts
 
@@ -137,7 +137,23 @@ key = "pomo_auto_start"
 type = "bool"
 label_key = "settings.pomo_auto_start.label"
 description_key = "settings.pomo_auto_start.description"
-default = false
+default = true
+
+# Panel
+
+[[setting]]
+key = "default_tab"
+type = "select"
+label_key = "settings.default_tab.label"
+description_key = "settings.default_tab.description"
+default = "last"
+options = [
+  { value = "last", label_key = "settings.default_tab.last" },
+  { value = "alarms", label_key = "tab.alarms" },
+  { value = "stopwatch", label_key = "tab.stopwatch" },
+  { value = "timer", label_key = "tab.timer" },
+  { value = "pomodoro", label_key = "tab.pomodoro" },
+]
 
 # Service
 
@@ -151,10 +167,16 @@ entry = "service.luau"
 id = "panel"
 entry = "panel.luau"
 width = 440
-height = 440
+height = 480
 placement = "attached"
 position = "auto"
 open_near_click = true
+
+# Control-center shortcut
+
+[[shortcut]]
+id = "toggle"
+entry = "shortcut.luau"
 
 # Desktop Widget
 

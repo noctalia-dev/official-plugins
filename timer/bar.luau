@@ -166,7 +166,12 @@ local function render()
         table.insert(tooltipRows, { key = tr("tab.stopwatch"), value = sw.display })
     end
     if type(ringing) == "table" then
-        local ringLabel = (ringing.label and ringing.label ~= "") and ringing.label or ringing.mode or ""
+        local modeLabel = ringing.mode == "alarm" and tr("tab.alarms")
+            or (
+                ringing.mode == "timer" and tr("tab.timer")
+                or (ringing.mode == "pomo" and tr("tab.pomodoro") or tr("ring.alert_default"))
+            )
+        local ringLabel = (ringing.label and ringing.label ~= "") and ringing.label or modeLabel
         table.insert(tooltipRows, 1, {
             key = tr("bar.ringing"),
             value = tr("bar.ringing_tip", { label = ringLabel }),

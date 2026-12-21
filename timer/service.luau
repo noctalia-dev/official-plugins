@@ -13,8 +13,11 @@ local pomoMod = require("./src/service/pomo.luau")
 local alarmsMod = require("./src/service/alarms.luau")
 local ipc = require("./src/service/ipc.luau")
 
+local VALID_TABS = { alarms = true, stopwatch = true, timer = true, pomodoro = true }
+local lastTab = "stopwatch"
+
 local function persistData()
-    store.persist(alarmsMod.alarms)
+    store.persist(alarmsMod.alarms, lastTab)
 end
 
 alarmsMod.setPersistCallback(persistData)
@@ -101,6 +104,14 @@ local function dispatch(cmd)
         elseif action == "toggle" and payload ~= nil then
             alarmsMod.toggle(tonumber(payload))
         end
+    elseif mode == "panel" then
+        if action == "set_tab" and type(payload) == "string" and VALID_TABS[payload] then
+            if lastTab ~= payload then
+                lastTab = payload
+                persistData()
+                noctalia.state.set("timer.last_tab", lastTab)
+            end
+        end
     elseif mode == "ring" then
         if action == "stop" then
             ring.stop()
@@ -151,6 +162,9 @@ end
 
 local saved = store.loadData()
 alarmsMod.load(saved)
+if type(saved) == "table" and type(saved.lastTab) == "string" and VALID_TABS[saved.lastTab] then
+    lastTab = saved.lastTab
+end
 pomoMod.load()
 ring.load()
 
@@ -160,6 +174,7 @@ tmr.publish()
 pomoMod.publish()
 alarmsMod.publish()
 ring.publish()
+noctalia.state.set("timer.last_tab", lastTab)
 
 function onConfigChanged()
     pomoMod.onConfigChanged()

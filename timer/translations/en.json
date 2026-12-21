@@ -94,6 +94,11 @@
       "description": "Accent color for the time and progress bar",
       "label": "Color"
     },
+    "default_tab": {
+      "description": "Which tab opens when you open the panel",
+      "label": "Default Panel Tab",
+      "last": "Last opened"
+    },
     "desktop_mode": {
       "description": "What this desktop widget displays",
       "label": "Display Mode",

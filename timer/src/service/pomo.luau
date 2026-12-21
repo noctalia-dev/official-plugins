@@ -262,6 +262,7 @@ function M.onConfigChanged()
     pomo.autoStart = noctalia.getConfig("pomo_auto_start") == true
     if readConfigKey() ~= cfgSnapshot then
         pomo.schedule = M.buildFromConfig()
+        M.clearFlags()
         M.reset()
     end
     M.publish()
