@@ -141,6 +141,9 @@ end
 
 function M.start()
     pomo.pendingAuto = false
+    if ring.isActive() and ring.getMode() == "pomo" then
+        ring.stop()
+    end
     if (pomo.state == "IDLE" or pomo.state == "PAUSED") and pomo.remaining > 0 then
         if pomo.state == "IDLE" and pomo.stageIdx == 1 and pomo.sessionsCompleted == 0 then
             M.clearFlags()
@@ -159,10 +162,10 @@ end
 
 function M.adjust(delta)
     if pomo.state == "RUNNING" then
-        local r = math.max(0, liveRemaining() + delta)
+        local r = math.min(utils.MAX_SECONDS, math.max(0, liveRemaining() + delta))
         pomo.endsAt = utils.now() + r
     elseif pomo.state == "IDLE" or pomo.state == "PAUSED" then
-        pomo.remaining = math.max(0, pomo.remaining + delta)
+        pomo.remaining = math.min(utils.MAX_SECONDS, math.max(0, pomo.remaining + delta))
     end
 end
 

@@ -64,7 +64,7 @@ local function sanitize(label, hh, mm, days)
         end
         table.sort(clean)
     end
-    label = type(label) == "string" and string.sub(label, 1, MAX_LABEL) or ""
+    label = type(label) == "string" and utils.truncate(label, MAX_LABEL) or ""
     return label, hh, mm, clean
 end
 

@@ -14,7 +14,7 @@ local tmr = {
     nextFlagId = 1,
 }
 
-local MAX_SECONDS = 359999 -- 99:59:59
+local MAX_SECONDS = utils.MAX_SECONDS
 
 local function liveRemaining()
     if tmr.state == "RUNNING" then

@@ -2,6 +2,7 @@
 -- Shared flag/lap helpers for stopwatch, timer and pomodoro.
 -- `owner` is the mode table; it must have `flags` and `nextFlagId`.
 local M = {}
+local utils = require("./utils.luau")
 local tr = noctalia.tr
 
 local MAX_FLAGS = 200
@@ -11,7 +12,7 @@ function M.cleanName(name)
     if type(name) ~= "string" then
         return ""
     end
-    return string.sub(name, 1, MAX_NAME)
+    return utils.truncate(name, MAX_NAME)
 end
 
 function M.add(owner, name, extra)
