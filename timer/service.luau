@@ -134,7 +134,9 @@ end
 -- `timer.cmd` holds one command or `{ batch = { cmd... } }`. Every command has a
 -- monotonic `nonce` and anything at or below the last one seen is a duplicate.
 -- Batching keeps commands issued in the same tick from overwriting each other.
-local lastNonce = 0
+-- Nonces are time-based, so starting at now stops a reloaded service from
+-- replaying the old commands still in a live panel's batch.
+local lastNonce = math.floor(noctalia.nowMs()) * 1000
 noctalia.state.watch("timer.cmd", function(msg)
     if type(msg) ~= "table" then
         return
