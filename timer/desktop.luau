@@ -131,15 +131,6 @@ noctalia.state.watch("timer.ringing", function(v)
     render()
 end)
 
-function onConfigChanged()
-    mode = noctalia.getConfig("mode") or "timer"
-    color = noctalia.getConfig("color") or "primary"
-    showProgress = noctalia.getConfig("show_progress") ~= false
-    showFlags = noctalia.getConfig("show_flags") == true
-    showDots = noctalia.getConfig("show_dots") ~= false
-    render()
-end
-
 tmr = noctalia.state.get("timer.timer") or tmr
 sw = noctalia.state.get("timer.sw") or sw
 pomo = noctalia.state.get("timer.pomo") or pomo
