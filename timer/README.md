@@ -29,7 +29,7 @@ Add desktop widgets from Noctalia's desktop-widget editor (`noctalia msg desktop
    - `Smart` mode allows setting a priority order just like the bar widget. Default is `T > S > P`
    - Large formatted time display, progress bar, quick `-5m`/`-1m`/`-30s`/`+30s`/`+1m`/`+5m` adjust buttons, Reset, Start/Pause, and Flag controls.
 
-All desktop widgets reflect live state from the headless service and display an interactive dismiss banner whenever an alert is ringing.
+All desktop widgets reflect live state from the headless service and show a dismiss banner while an alarm or an alert of the displayed mode is ringing (`smart` shows it for every alert).
 
 ---
 
@@ -60,7 +60,7 @@ noctalia msg plugin noctalia/timer:timer all <mode> <action> [args]
 A mode on its own toggles it.
 
 - **Times** are `40` (seconds), `25m`, `90s`, `1h30m` or `25:00`. Adjustments take a sign: `+10` (seconds), `+5m`, `-30s`.
-- **Alarm days** are none (once), `daily` (or `everyday`), `weekdays`, `weekend` (or `weekends`) or numbers like `1,3,5` (1 = Mon, 7 = Sun). Quote a label that ends in a number. `<n>` is the `#` shown in the panel.
+- **Alarm days** are none (once), `daily` (or `everyday`), `weekdays`, `weekend` (or `weekends`) or numbers like `1,3,5` (1 = Mon, 7 = Sun). A label that ends in a number or a days keyword needs quotes that survive the shell: `alarm add 07:30 '"Take 2"'`. `<n>` is the `#` shown in the panel.
 
 **A few examples:**
 
