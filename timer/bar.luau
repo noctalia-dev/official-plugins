@@ -43,7 +43,6 @@ local function getTimerData(mode)
             return {
                 display = tmr.display,
                 glyph = "hourglass",
-                color = tmr.state == "RUNNING" and "primary" or "on_surface_variant",
             }
         elseif tmr.state == "DONE" then
             return { display = "00:00", glyph = "hourglass", color = "error" }
@@ -53,7 +52,6 @@ local function getTimerData(mode)
             return {
                 display = pomo.display,
                 glyph = pomo.stageType == "work" and "brain" or "coffee",
-                color = pomo.state == "RUNNING" and "primary" or "on_surface_variant",
             }
         elseif pomo.state == "DONE" then
             return { display = "00:00", glyph = "brain", color = "error" }
@@ -63,7 +61,6 @@ local function getTimerData(mode)
             return {
                 display = sw.display,
                 glyph = "stopwatch",
-                color = sw.state == "RUNNING" and "primary" or "on_surface_variant",
             }
         end
     end
@@ -125,7 +122,7 @@ local function render()
         end
 
         if #activeItems == 0 then
-            activeItems = { { display = nil, glyph = "clock", color = "on_surface" } }
+            activeItems = { { display = nil, glyph = "clock" } }
         end
 
         local isVertical = barWidget.isVertical()
@@ -133,7 +130,7 @@ local function render()
 
         for i, item in ipairs(activeItems) do
             if i > 1 then
-                table.insert(content, ui.label({ text = "•", color = "on_surface_variant" }))
+                table.insert(content, ui.label({ text = "•" }))
             end
             table.insert(content, ui.glyph({ name = item.glyph, color = item.color }))
             if showTime and item.display then

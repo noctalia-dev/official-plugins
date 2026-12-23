@@ -1,6 +1,6 @@
 id = "noctalia/timer"
 name = "Timer"
-version = "2.0.0"
+version = "2.0.1"
 plugin_api = 43
 author = "noctalia"
 license = "MIT"
