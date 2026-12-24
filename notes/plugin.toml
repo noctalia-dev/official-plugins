@@ -1,13 +1,13 @@
 id = "noctalia/notes"
 name = "Notes"
-version = "1.4.0"
-plugin_api = 26
+version = "2.0.2"
+plugin_api = 27
 author = "noctalia"
 license = "MIT"
 dependencies = []
 tags = ["productivity"]
 icon = "notes"
-description = "Quick text notes in a full-height side panel."
+description = "Quick text notes in a panel attached to its bar widget: a note list with the editor beside it."
 
 [[setting]]
 key = "notes_dir"
@@ -23,13 +23,38 @@ label_key = "settings.extension.label"
 description_key = "settings.extension.description"
 default = "md"
 
+[[setting]]
+key = "watch"
+type = "bool"
+label_key = "settings.watch.label"
+description_key = "settings.watch.description"
+default = true
+
+# One panel: the note list with the editor beside it. The shell gives a panel
+# entry a fixed size and no way to resize it at runtime, so keeping a single
+# entry means opening a note never closes and reopens the surface - the editor
+# column simply fills in place. The list keeps its width and scroll position.
+#
+# The panel is attached to its bar widget, so it drops from the widget that
+# opened it; `dismiss_on_outside_click = false` keeps a stray click from closing
+# the panel while a note is being written (the widget, the close button and
+# `noctalia msg panel-close` still dismiss it).
+#
+# `capture_keys` gives the panel Ctrl+N (new note) and Ctrl+F (back to the
+# filter) while it holds the keyboard: the chords outrank the shell keybinds for
+# as long as the panel is up, and they are handled in onKey. Escape is not listed
+# on purpose - the host owns it, so a panel can never become impossible to close
+# from the keyboard.
 [[panel]]
 id = "panel"
-entry = "panel.luau"
-width = 420
-height = "fill"
-placement = "floating"
-position = "center_right"
+entry = "notepanel.luau"
+width = 840
+height = 760
+placement = "attached"
+position = "auto"
+open_near_click = true
+dismiss_on_outside_click = false
+capture_keys = ["ctrl+n", "ctrl+f"]
 
 [[launcher_provider]]
 id = "launcher"
@@ -47,10 +72,3 @@ entry = "notes.luau"
   type = "glyph"
   label_key = "settings.glyph.label"
   default = "notes"
-
-[[setting]]
-key = "watch"
-type = "bool"
-label_key = "settings.watch.label"
-description_key = "settings.watch.description"
-default = true

@@ -1,10 +1,11 @@
 --!nonstrict
--- Bar widget that opens the notes panel.
+-- Bar widget that toggles the Notes panel: the note list with the editor
+-- beside it, attached to the bar the widget lives on.
 
-local glyph = noctalia.getConfig("glyph")
+local panels = require("./panels.luau")
 
 local function render()
-  barWidget.setGlyph(glyph)
+  barWidget.setGlyph(noctalia.getConfig("glyph") or "notes")
   barWidget.setTooltip(noctalia.tr("title"))
 end
 
@@ -13,7 +14,7 @@ function update()
 end
 
 function onClick()
-  noctalia.togglePanel("noctalia/notes:panel")
+  panels.toggle()
 end
 
 render()
