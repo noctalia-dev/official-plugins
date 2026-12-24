@@ -168,6 +168,10 @@
     "show_time": {
       "description": "Show the time next to the icon",
       "label": "Show time in bar"
+    },
+    "hide_when_idle": {
+      "description": "Hide the widget when no timer, stopwatch, or Pomodoro is active",
+      "label": "Hide when idle"
     }
   },
   "start": "Start",

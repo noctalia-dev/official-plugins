@@ -49,6 +49,13 @@ entry = "bar.luau"
   description_key = "settings.show_time.description"
   default = true
 
+  [[widget.setting]]
+  key = "hide_when_idle"
+  type = "bool"
+  label_key = "settings.hide_when_idle.label"
+  description_key = "settings.hide_when_idle.description"
+  default = false
+
 # Alerts
 
 [[setting]]
