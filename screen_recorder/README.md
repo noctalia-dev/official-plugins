@@ -29,13 +29,23 @@ The headless `service` owns recording and replay processes for the whole
 session. The `recorder` bar widget and `toggle` Control Center shortcut mirror
 the service state and send commands through shared plugin state.
 
-Widget controls:
+Default widget controls:
 
 | Action | Behavior |
 | --- | --- |
 | Left click | Stop an active or pending recording/replay buffer, or start recording when idle. |
 | Right click | Start the replay buffer, stop a pending replay buffer, or save an active replay. |
 | Middle click | Save an active replay buffer. |
+
+In the plugin settings, set **Right Click** to **Record region** to draw an
+area with `slurp` while left click keeps your usual video source. Enable
+**Show Region Dimensions** to see the size as you drag. Escape cancels.
+
+Each mouse button accepts `toggle` (configured source), `region`, `focused`,
+`portal`, `replay` (original right-click behavior), `replay-toggle`,
+`replay-save`, or `disabled`. Any recording action stops an active or pending
+capture. Choosing a source for a button leaves `video_source` unchanged.
+Explicit widget action bindings take precedence over the plugin callbacks.
 
 Shortcut controls:
 
@@ -61,6 +71,10 @@ inside the region, so the recording is unaffected. Turn it off with the
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `video_source` | `select` | `portal` | Capture `focused`, `portal` or `region`. |
+| `left_click` | `select` | `toggle` | Left button action on the bar. |
+| `right_click` | `select` | `replay` | Right button action on the bar. |
+| `middle_click` | `select` | `replay-save` | Middle button action on the bar. |
+| `region_dimensions` | `bool` | `false` | Show dimensions while selecting a region with `slurp -d`. |
 | `region_indicator` | `bool` | `true` | Dims everything outside the picked region while a region recording or replay buffer runs. |
 | `directory` | `folder` | `~/Videos/Recordings` | Output folder, falling back to `~/Videos/Recordings`. |
 | `filename_pattern` | `string` | `recording_%Y%m%d_%H%M%S` | Date-format filename pattern without extension. |

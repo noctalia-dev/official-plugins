@@ -15,6 +15,29 @@
     "replay-stopped": "Replay buffer stopped"
   },
   "settings": {
+    "left_click": {
+      "label": "Left Click"
+    },
+    "right_click": {
+      "label": "Right Click"
+    },
+    "middle_click": {
+      "label": "Middle Click"
+    },
+    "click_actions": {
+      "toggle": "Toggle recording",
+      "region": "Record region",
+      "focused": "Record focused monitor",
+      "portal": "Record via portal",
+      "replay": "Start or save replay",
+      "replay-toggle": "Toggle replay buffer",
+      "replay-save": "Save replay",
+      "disabled": "Disabled"
+    },
+    "region_dimensions": {
+      "label": "Show Region Dimensions",
+      "description": "Show the width and height while dragging to select a region."
+    },
     "audio_bitrate": {
       "description": "0 = automatic (128 for Opus/FLAC, 160 for AAC); lower it for smaller files",
       "label": "Audio Bitrate (kbps)"
