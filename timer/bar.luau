@@ -9,6 +9,7 @@ local tr = noctalia.tr
 local sw = { state = "IDLE", display = "00:00" }
 local tmr = { state = "IDLE", display = "00:00" }
 local pomo = { state = "IDLE", display = "25:00", stageType = "work", stageLabel = tr("pomo.stage.work") }
+
 local ringing = nil -- { mode, label, since } while an alert is ringing
 
 local DEFAULT_ORDER = "timer,sw,pomo"
@@ -83,6 +84,21 @@ end
 local function render()
     local mode = noctalia.getConfig("bar_display_mode") or "smart"
     local showTime = noctalia.getConfig("show_time") ~= false
+
+    local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
+
+    local hasActiveItem = type(ringing) == "table"
+
+    if not hasActiveItem then
+        for _, timer in pairs({ tmr, pomo, sw }) do
+            if timer.state ~= "IDLE" then
+                hasActiveItem = true
+                break
+            end
+        end
+    end
+
+    barWidget.setVisible(not hideWhenIdle or hasActiveItem)
 
     -- An active ring overrides everything: alarm bell + label, click to silence.
     if type(ringing) == "table" then

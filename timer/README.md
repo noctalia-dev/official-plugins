@@ -4,9 +4,9 @@ An all-in-one timekeeping suite — Alarms, Stopwatch, Countdown Timer, and a co
 
 ## Plugin
 
-| Field | Value |
-| - | - |
-| ID | `noctalia/timer` |
+| Field   | Value                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| ID      | `noctalia/timer`                                                                                                  |
 | Entries | Service: `timer`; Bar widget: `bar`; Panel: `panel`; Control-center shortcut: `toggle`; Desktop widget: `desktop` |
 
 ## Features
@@ -49,13 +49,13 @@ Every command is `<mode> <action> [args]`:
 noctalia msg plugin noctalia/timer:timer all <mode> <action> [args]
 ```
 
-| Mode | Actions |
-| - | - |
-| `timer` | `start [time]`, `pause`, `toggle`, `resume`, `reset`, `set <time>`, `adjust <±time>`, `flag [name]` |
-| `sw` (or `stopwatch`) | `start`, `pause`, `toggle`, `resume`, `reset`, `flag [name]` |
+| Mode                   | Actions                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `timer`                | `start [time]`, `pause`, `toggle`, `resume`, `reset`, `set <time>`, `adjust <±time>`, `flag [name]`         |
+| `sw` (or `stopwatch`)  | `start`, `pause`, `toggle`, `resume`, `reset`, `flag [name]`                                                |
 | `pomo` (or `pomodoro`) | `start`, `pause`, `toggle`, `resume`, `skip`, `reset`, `reset_all`, `loop`, `adjust <±time>`, `flag [name]` |
-| `alarm` | `add <HH:MM> [label] [days]`, `toggle <n>`, `remove <n>` |
-| `ring` | `stop` |
+| `alarm`                | `add <HH:MM> [label] [days]`, `toggle <n>`, `remove <n>`                                                    |
+| `ring`                 | `stop`                                                                                                      |
 
 A mode on its own toggles it.
 
@@ -79,6 +79,7 @@ noctalia msg plugin noctalia/timer:timer all ring stop
 - **Smart Auto** shows only the highest-priority active item, chosen by **Priority Order** (six fixed orderings of **T**imer, **S**topwatch, **P**omodoro; default `T > S > P`).
 - **Show All Active** lists every running item separated by bullets.
 - **Show time in bar** off gives a glyph-only widget in either mode.
+- **Hide when idle** removes the widget entirely from the bar until a timer, stopwatch, or Pomodoro becomes active or an alert is ringing.
 - Clicking while an alert rings immediately stops the sound and opens the panel.
 
 ---
@@ -89,37 +90,38 @@ Per-widget settings are set in the widget's own settings; the rest are plugin-wi
 
 ### Bar Widget Settings
 
-| Setting | Default | Description |
-| - | - | - |
-| `bar_display_mode` | Smart Auto | Smart Auto (`smart`) or Show All Active (`all`) |
-| `priority_order` | T > S > P | Priority ordering for Smart Auto mode |
-| `show_time` | On | Show live time next to the bar icon |
+| Setting            | Default    | Description                                                     |
+| ------------------ | ---------- | --------------------------------------------------------------- |
+| `bar_display_mode` | Smart Auto | Smart Auto (`smart`) or Show All Active (`all`)                 |
+| `priority_order`   | T > S > P  | Priority ordering for Smart Auto mode                           |
+| `show_time`        | On         | Show live time next to the bar icon                             |
+| `hide_when_idle`   | Off        | Hide the widget when no timer, stopwatch, or Pomodoro is active |
 
 ### Desktop Widget Settings
 
-| Setting | Default | Description |
-| - | - | - |
-| `mode` | `timer` | Display mode for `desktop`: `timer`, `stopwatch`, `pomodoro`, `smart` |
-| `priority_order` | T > S > P | Priority ordering for Smart Auto mode |
-| `color` | `primary` | Accent color role for time and progress |
-| `show_progress` | `true` | Show progress bar |
-| `show_flags` | `false` | Show latest lap or flag |
-| `show_dots` | `true` | Show Pomodoro stage indicator dots |
+| Setting          | Default   | Description                                                           |
+| ---------------- | --------- | --------------------------------------------------------------------- |
+| `mode`           | `timer`   | Display mode for `desktop`: `timer`, `stopwatch`, `pomodoro`, `smart` |
+| `priority_order` | T > S > P | Priority ordering for Smart Auto mode                                 |
+| `color`          | `primary` | Accent color role for time and progress                               |
+| `show_progress`  | `true`    | Show progress bar                                                     |
+| `show_flags`     | `false`   | Show latest lap or flag                                               |
+| `show_dots`      | `true`    | Show Pomodoro stage indicator dots                                    |
 
 ### Plugin Settings
 
-| Setting | Default | Description |
-| - | - | - |
-| `alert_mode` | Both | Notification (`notify`), looping sound (`sound`), or both |
-| `ring_timeout` | 120 | Silence a ring automatically after this long; `0` = never |
-| `alarm_missed_grace` | 10 min | An alarm found later than this is reported as missed instead of ringing; `0` = always ring |
-| `pomo_alert_mode` | Inherit | Use a different alert mode for Pomodoro |
-| `pomo_work` | 25 min | Focus duration (1-240 min) |
-| `pomo_short_break` | 5 min | Short break length (1-240 min) |
-| `pomo_long_break` | 15 min | Long break at end of a cycle (0 = disabled, max 240) |
-| `pomo_sessions` | 4 | Focus sessions per cycle (1-12) |
-| `pomo_auto_start` | On | Start the next stage automatically once the alert is dismissed |
-| `default_tab` | Last opened | Which panel tab opens (`last`, `alarms`, `stopwatch`, `timer`, or `pomodoro`) |
+| Setting              | Default     | Description                                                                                |
+| -------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `alert_mode`         | Both        | Notification (`notify`), looping sound (`sound`), or both                                  |
+| `ring_timeout`       | 120         | Silence a ring automatically after this long; `0` = never                                  |
+| `alarm_missed_grace` | 10 min      | An alarm found later than this is reported as missed instead of ringing; `0` = always ring |
+| `pomo_alert_mode`    | Inherit     | Use a different alert mode for Pomodoro                                                    |
+| `pomo_work`          | 25 min      | Focus duration (1-240 min)                                                                 |
+| `pomo_short_break`   | 5 min       | Short break length (1-240 min)                                                             |
+| `pomo_long_break`    | 15 min      | Long break at end of a cycle (0 = disabled, max 240)                                       |
+| `pomo_sessions`      | 4           | Focus sessions per cycle (1-12)                                                            |
+| `pomo_auto_start`    | On          | Start the next stage automatically once the alert is dismissed                             |
+| `default_tab`        | Last opened | Which panel tab opens (`last`, `alarms`, `stopwatch`, `timer`, or `pomodoro`)              |
 
 ---
 
