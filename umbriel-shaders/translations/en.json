@@ -6,6 +6,7 @@
     "effects_cursor": "Cursor",
     "effects_border": "Border",
     "effects_window": "Window",
+    "window_rule_backdrop_effect": "Backdrop",
     "effects_screen": "Screen",
     "animation_windows_in": "Window open",
     "animation_windows_out": "Window close",
@@ -44,7 +45,7 @@
     "catalogue_failed": "The catalogue could not be loaded. Use Refresh to retry.",
     "catalogue_error": "Catalogue unavailable: {error}"
   },
-  "slots": { "none": "None", "change": "Change", "clear": "Clear", "details": "Details", "hide": "Hide" },
+  "slots": { "none": "None", "per_app": "Per application only", "change": "Change", "clear": "Clear", "details": "Details", "hide": "Hide" },
   "browse": {
     "search": "Search shaders",
     "all_slots": "All slots",
@@ -60,7 +61,7 @@
     "page": "{page} / {pages}",
     "empty": "No shaders match."
   },
-  "families": { "apply": "Apply family", "empty": "No families in the catalogue." },
+  "families": { "apply": "Apply family", "choose_backdrop": "Choose a backdrop…", "empty": "No families in the catalogue." },
   "timing": {
     "duration": "Duration (ms)",
     "duration_own": "{value} ms (shader default)",
@@ -71,6 +72,10 @@
   },
   "apps": {
     "title": "Application rules",
+    "choose": "Choose app…",
+    "choose_for": "Choose an application for {name}.",
+    "refresh": "Refresh apps",
+    "empty": "Open an application, then refresh the list.",
     "add": "Add an open application…",
     "off": "No effect",
     "remove": "Remove",
@@ -82,7 +87,7 @@
     "title": "Import a GLSL file",
     "path": "Path to a .glsl file",
     "name": "Name (optional)",
-    "hint": "The file must define the entry point for its slot: cursor(), border(), window(), screen() or animation().",
+    "hint": "The file must define cursor(), border(), window(), backdrop(), screen() or animation() for the chosen slot.",
     "save": "Import",
     "failed": "Import failed: {error}",
     "remove": "Remove"

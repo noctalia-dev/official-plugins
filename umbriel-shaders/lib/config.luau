@@ -90,7 +90,7 @@ function M.render(sel)
   end
 
   local settings = {}
-  for _, slot in ipairs(Slots.list) do
+  for _, slot in ipairs(Slots.global) do
     local entry = sel.slots[slot]
     if entry then
       for key, value in pairs(entry.settings) do

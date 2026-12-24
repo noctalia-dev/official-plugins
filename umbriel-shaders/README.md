@@ -19,6 +19,8 @@ noctalia msg panel-toggle barrulus/umbriel-shaders:shaders
 
 - Noctalia with plugin API 43 or later.
 - `umbriel` on Noctalia's `PATH`, with the preset effects API and `umbriel config validate --json`.
+- For Glass and multipass presets, use an Umbriel build with [glass backdrops](https://github.com/noctalia-dev/umbriel/pull/1232)
+  and [material passes](https://github.com/noctalia-dev/umbriel/pull/1233).
 
 ## Setup
 
@@ -44,19 +46,27 @@ still show the setup banner; use **Copy** or ignore it.
 
 ## Usage
 
-- **Slots** lists every destination: cursor, border, window, screen and the animation
-  events. **Change** opens Browse filtered to that slot; **Clear** removes the shader.
+- **Slots** lists cursor, border, window, backdrop, screen and the animation events.
+  On global slots, **Change** opens Browse filtered to that slot and **Clear** removes the shader.
 - **Details** on an animation slot overrides its duration and curve. Leave a field empty
   to use the shader's own value. Timing overrides stay with the slot when you change its
   shader; clear them by emptying the fields and saving.
-- **Details** on Border and Window adds per-application rules: pick an open application,
+- **Details** on Border, Window and Backdrop adds per-application rules. Pick an open application,
   then a shader or **No effect**. Rules match the exact app ID and cover all its windows.
+- **Backdrop** works per application only. In Browse, use **Choose app…** on a backdrop
+  to assign it to an open application. It shows through translucent areas behind the
+  window and can be used alongside a Window shader on the same app.
 - **Browse** searches the catalogue. Each card has one button per slot the shader supports.
 - **Import GLSL** copies a standalone `.glsl` file (up to 256 KiB) into your library for one
-  slot. The file must define that slot's entry point (`cursor`, `border`, `window`,
+  slot. The file must define that slot's entry point (`cursor`, `border`, `window`, `backdrop`,
   `screen` or `animation`). Imported shaders appear first in Browse and work offline.
-- **Families** applies a coordinated set of shaders in one step.
+- **Families** applies a coordinated set of defaults in one step. **Glass** offers
+  alternatives. Choose one backdrop, then the application to use it on.
 - **Undo** reverts the last change. **Clear all** empties the generated file.
+
+The plugin keeps each catalogue preset's files in their original layout. Umbriel reads
+the preset's `effect.toml` directly, including glass settings, blur inputs and the order
+of shader passes. **Import GLSL** accepts a single shader file.
 
 Every change downloads any missing files, rewrites the generated file, and asks
 `umbriel config validate` whether anything new is wrong. If so, the previous file is put

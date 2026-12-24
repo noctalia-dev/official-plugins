@@ -2,7 +2,7 @@
 -- The Umbriel destinations a shader can be assigned to, in display order.
 local M = {}
 
-M.list = {
+M.global = {
   "effects.cursor",
   "effects.border",
   "effects.window",
@@ -18,14 +18,26 @@ M.list = {
   "animation.dim_unfocused",
 }
 
--- Slots that can also be set per application, and their [[window_rule]] key.
-M.appSlots = { ["effects.border"] = "border_effect", ["effects.window"] = "window_effect" }
+-- Browse and import also offer rule-only destinations.
+M.backdrop = "window_rule.backdrop_effect"
+M.list = table.clone(M.global)
+table.insert(M.list, 4, M.backdrop)
+
+-- Destinations available per application and their [[window_rule]] keys.
+M.appSlots = {
+  ["effects.border"] = "border_effect",
+  ["effects.window"] = "window_effect",
+  [M.backdrop] = "backdrop_effect",
+}
 
 function M.isAnimation(slot)
   return slot:sub(1, 10) == "animation."
 end
 
 function M.kind(slot)
+  if slot == M.backdrop then
+    return "backdrop"
+  end
   if M.isAnimation(slot) then
     return "animation"
   end
@@ -38,6 +50,9 @@ end
 
 -- Settings that turn `preset` on in `slot`.
 function M.selector(slot, preset)
+  if slot == M.backdrop then
+    return {}
+  end
   if M.isAnimation(slot) then
     return {
       ["animation.enabled"] = true,
