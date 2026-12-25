@@ -2,11 +2,24 @@
 -- Pomodoro component for desktop widget.
 
 local common = require("./common.luau")
+local adjust = require("../adjust.luau")
 local tr = common.tr
 
 local M = {}
 
-function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgress: boolean?, showDots: boolean? }?)
+function M.render(
+    pomo: any?,
+    ringing: any?,
+    opts: {
+        color: string?,
+        showHeader: boolean?,
+        showProgress: boolean?,
+        showAdjust: boolean?,
+        adjustSteps: string?,
+        showControls: boolean?,
+        showDots: boolean?,
+    }?
+)
     pomo = pomo
         or {
             state = "IDLE",
@@ -25,8 +38,13 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
         }
     local o = opts or {}
     local color = o.color or "primary"
+    local showHeader = o.showHeader ~= false
     local showProgress = o.showProgress ~= false
+    local showAdjust = o.showAdjust ~= false
+    local adjustSteps = o.adjustSteps
+    local showControls = o.showControls ~= false
     local showDots = o.showDots ~= false
+    local displayFontSize = (not showAdjust and not showControls) and 56 or (not showAdjust and 52 or 38)
 
     local isRunning = pomo.state == "RUNNING"
     local isPaused = pomo.state == "PAUSED"
@@ -46,29 +64,31 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
 
     local rows = {}
 
-    local stageIcon = pomo.stageType == "work" and "brain" or "coffee"
-    table.insert(
-        rows,
-        ui.row({ key = "desk-pomo-header", gap = 6, align = "center", justify = "center" }, {
-            ui.glyph({ name = stageIcon, size = 14, color = isRunning and color or "on_surface_variant" }),
-            ui.label({
-                text = pomo.stageLabel or tr("pomo.stage.work"),
-                fontSize = 12,
-                fontWeight = "bold",
-                color = isRunning and color or "on_surface_variant",
-            }),
-            ui.label({
-                text = string.format("%d/%d", pomo.stageIdx or 1, pomo.stageCount or 4),
-                fontSize = 11,
-                color = "on_surface_variant",
-            }),
-            ui.label({
-                text = string.format("✓ %d", pomo.sessionsCompleted or 0),
-                fontSize = 11,
-                color = "on_surface_variant",
-            }),
-        })
-    )
+    if showHeader then
+        local stageIcon = pomo.stageType == "work" and "brain" or "coffee"
+        table.insert(
+            rows,
+            ui.row({ key = "desk-pomo-header", gap = 6, align = "center", justify = "center" }, {
+                ui.glyph({ name = stageIcon, size = 14, color = isRunning and color or "on_surface_variant" }),
+                ui.label({
+                    text = pomo.stageLabel or tr("pomo.stage.work"),
+                    fontSize = 12,
+                    fontWeight = "bold",
+                    color = isRunning and color or "on_surface_variant",
+                }),
+                ui.label({
+                    text = string.format("%d/%d", pomo.stageIdx or 1, pomo.stageCount or 4),
+                    fontSize = 11,
+                    color = "on_surface_variant",
+                }),
+                ui.label({
+                    text = string.format("✓ %d", pomo.sessionsCompleted or 0),
+                    fontSize = 11,
+                    color = "on_surface_variant",
+                }),
+            })
+        )
+    end
 
     if showDots and pomo.stageCount and pomo.stageCount > 1 then
         local dots = {}
@@ -97,7 +117,7 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
             ui.label({
                 key = "desk-pomo-display",
                 text = pomo.display or "25:00",
-                fontSize = 38,
+                fontSize = displayFontSize,
                 fontWeight = "bold",
                 color = timeColor,
                 textAlign = "center",
@@ -119,128 +139,77 @@ function M.render(pomo: any?, ringing: any?, opts: { color: string?, showProgres
         )
     end
 
-    table.insert(
-        rows,
-        ui.row({ key = "desk-pomo-adjust", gap = 4, justify = "center" }, {
-            ui.button({
-                key = "desk-padj--5m",
-                text = "-5m",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", -300)
-                end,
-            }),
-            ui.button({
-                key = "desk-padj--1m",
-                text = "-1m",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", -60)
-                end,
-            }),
-            ui.button({
-                key = "desk-padj--30s",
-                text = "-30s",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", -30)
-                end,
-            }),
-            ui.button({
-                key = "desk-padj-+30s",
-                text = "+30s",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", 30)
-                end,
-            }),
-            ui.button({
-                key = "desk-padj-+1m",
-                text = "+1m",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", 60)
-                end,
-            }),
-            ui.button({
-                key = "desk-padj-+5m",
-                text = "+5m",
-                variant = "ghost",
-                controlSize = "sm",
-                onClick = function()
-                    common.cmd("pomo", "adjust_remaining", 300)
-                end,
-            }),
-        })
-    )
+    if showAdjust then
+        for _, row in ipairs(adjust.rows(adjustSteps, "desk-padj", function(delta)
+            common.cmd("pomo", "adjust_remaining", delta)
+        end, 4)) do
+            table.insert(rows, row)
+        end
+    end
 
-    local toggleText = isRunning and tr("pause") or (isPaused and tr("resume") or tr("start"))
-    local toggleGlyph = isRunning and "player-pause" or "player-play"
-    local toggleVariant = isRunning and "secondary" or "primary"
+    if showControls then
+        local toggleText = isRunning and tr("pause") or (isPaused and tr("resume") or tr("start"))
+        local toggleGlyph = isRunning and "player-pause" or "player-play"
+        local toggleVariant = isRunning and "secondary" or "primary"
 
-    local controls = {
-        ui.button({
-            key = "desk-pomo-loop-" .. tostring(pomo.looping),
-            glyph = pomo.looping and "repeat" or "repeat-off",
-            variant = pomo.looping and "primary" or "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "toggle_loop")
-            end,
-        }),
+        local controls = {
+            ui.button({
+                key = "desk-pomo-loop-" .. tostring(pomo.looping),
+                glyph = pomo.looping and "repeat" or "repeat-off",
+                variant = pomo.looping and "primary" or "ghost",
+                controlSize = "sm",
+                onClick = function()
+                    common.cmd("pomo", "toggle_loop")
+                end,
+            }),
 
-        ui.button({
-            key = "desk-pomo-reset",
-            glyph = "refresh",
-            text = tr("reset"),
-            variant = "ghost",
-            controlSize = "sm",
-            enabled = isActive or isDone,
-            onClick = function()
-                common.cmd("pomo", "reset")
-            end,
-        }),
-        ui.button({
-            key = "desk-pomo-toggle",
-            glyph = toggleGlyph,
-            text = toggleText,
-            variant = toggleVariant,
-            controlSize = "sm",
-            enabled = not isDone,
-            onClick = function()
-                if isRunning then
-                    common.cmd("pomo", "pause")
-                else
-                    common.cmd("pomo", "start")
-                end
-            end,
-        }),
-        ui.button({
-            key = "desk-pomo-skip",
-            glyph = "player-skip-forward",
-            variant = "ghost",
-            controlSize = "sm",
-            enabled = isActive,
-            onClick = function()
-                common.cmd("pomo", "skip")
-            end,
-        }),
-    }
-    table.insert(
-        rows,
-        ui.row({
-            key = "desk-pomo-controls-row",
-            gap = 6,
-            justify = "center",
-            align = "center",
-            width = common.WIDGET_WIDTH - 24,
-        }, controls)
-    )
+            ui.button({
+                key = "desk-pomo-reset",
+                glyph = "refresh",
+                text = tr("reset"),
+                variant = "ghost",
+                controlSize = "sm",
+                enabled = isActive or isDone,
+                onClick = function()
+                    common.cmd("pomo", "reset")
+                end,
+            }),
+            ui.button({
+                key = "desk-pomo-toggle",
+                glyph = toggleGlyph,
+                text = toggleText,
+                variant = toggleVariant,
+                controlSize = "sm",
+                enabled = not isDone,
+                onClick = function()
+                    if isRunning then
+                        common.cmd("pomo", "pause")
+                    else
+                        common.cmd("pomo", "start")
+                    end
+                end,
+            }),
+            ui.button({
+                key = "desk-pomo-skip",
+                glyph = "player-skip-forward",
+                variant = "ghost",
+                controlSize = "sm",
+                enabled = isActive,
+                onClick = function()
+                    common.cmd("pomo", "skip")
+                end,
+            }),
+        }
+        table.insert(
+            rows,
+            ui.row({
+                key = "desk-pomo-controls-row",
+                gap = 6,
+                justify = "center",
+                align = "center",
+            }, controls)
+        )
+    end
 
     return ui.column({ gap = 8, align = "center" }, rows)
 end

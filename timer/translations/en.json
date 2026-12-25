@@ -55,7 +55,6 @@
   "pause": "Pause",
   "pomo": {
     "complete_body": "{stage} complete!",
-    "complete_label": "{stage} complete",
     "loop": "Loop",
     "notif_title": "Pomodoro",
     "reset_all": "Reset All",
@@ -76,6 +75,10 @@
   },
   "save": "Save",
   "settings": {
+    "adjust_steps": {
+      "description": "comma separated +/- adjust steps. Use ; to start a new row.",
+      "label": "Adjust Buttons"
+    },
     "alarm_missed_grace": {
       "description": "Alarms found more than this many minutes late (computer asleep or shell off) are reported as missed instead of ringing (0 = always ring)",
       "label": "Missed alarm after"
@@ -153,6 +156,14 @@
       "description": "Silence an undismissed ring after this many seconds (0 = never)",
       "label": "Auto-stop after"
     },
+    "show_adjust": {
+      "description": "Show quick +/- duration adjustment buttons on Timer and Pomodoro desktop widgets",
+      "label": "Show Adjust Buttons"
+    },
+    "show_controls": {
+      "description": "Show Reset, Start/Pause, and action buttons on desktop widgets",
+      "label": "Show Control Buttons"
+    },
     "show_dots": {
       "description": "Show stage progress dots on Pomodoro widget",
       "label": "Show Stage Dots"
@@ -160,6 +171,10 @@
     "show_flags": {
       "description": "Display latest lap or flag",
       "label": "Show Flags / Laps"
+    },
+    "show_header": {
+      "description": "Show the icon and mode title above the clock",
+      "label": "Show Title"
     },
     "show_progress": {
       "description": "Show progress bar below time display",

@@ -1,5 +1,6 @@
 --!nonstrict
 local common = require("./common.luau")
+local adjust = require("../adjust.luau")
 local tr = common.tr
 
 local M = {}
@@ -101,63 +102,6 @@ function M.render()
         }),
     })
 
-    local adjustRow = ui.row({ gap = 6, justify = "center" }, {
-        ui.button({
-            key = "padj--5m",
-            text = "-5m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", -300)
-            end,
-        }),
-        ui.button({
-            key = "padj--1m",
-            text = "-1m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", -60)
-            end,
-        }),
-        ui.button({
-            key = "padj--30s",
-            text = "-30s",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", -30)
-            end,
-        }),
-        ui.button({
-            key = "padj-+30s",
-            text = "+30s",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", 30)
-            end,
-        }),
-        ui.button({
-            key = "padj-+1m",
-            text = "+1m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", 60)
-            end,
-        }),
-        ui.button({
-            key = "padj-+5m",
-            text = "+5m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("pomo", "adjust_remaining", 300)
-            end,
-        }),
-    })
-
     local controls_1 = ui.row({ gap = 6, justify = "center" }, {
         ui.button({
             key = "pctl-reset",
@@ -199,7 +143,6 @@ function M.render()
     })
 
     local controls_2 = ui.row({ gap = 6, justify = "center" }, {
-
         ui.button({
             key = "pctl-reset-all",
             glyph = "rotate",
@@ -211,7 +154,6 @@ function M.render()
                 common.cmd("pomo", "reset_all")
             end,
         }),
-
         ui.button({
             key = "loop-" .. tostring(pomo.looping),
             glyph = pomo.looping and "repeat" or "repeat-off",
@@ -222,7 +164,6 @@ function M.render()
                 common.cmd("pomo", "toggle_loop")
             end,
         }),
-
         ui.button({
             key = "pctl-flag",
             glyph = "flag",
@@ -240,10 +181,14 @@ function M.render()
         header,
         dotRow,
         clock,
-        adjustRow,
-        controls_1,
-        controls_2,
     }
+    for _, row in ipairs(adjust.rows(noctalia.getConfig("adjust_steps"), "padj", function(delta)
+        common.cmd("pomo", "adjust_remaining", delta)
+    end, 6)) do
+        table.insert(parts, row)
+    end
+    table.insert(parts, controls_1)
+    table.insert(parts, controls_2)
 
     local flagsSection =
         common.flagList(pomo.flags, "pomo", renamingFlagId, setRenamingFlagId, renameDraft, setRenameDraft)

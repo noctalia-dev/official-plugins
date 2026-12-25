@@ -2,16 +2,34 @@
 -- Countdown Timer component for desktop widget.
 
 local common = require("./common.luau")
+local adjust = require("../adjust.luau")
 local tr = common.tr
 
 local M = {}
 
-function M.render(tmr: any?, ringing: any?, opts: { color: string?, showProgress: boolean?, showFlags: boolean? }?)
+function M.render(
+    tmr: any?,
+    ringing: any?,
+    opts: {
+        color: string?,
+        showHeader: boolean?,
+        showProgress: boolean?,
+        showFlags: boolean?,
+        showAdjust: boolean?,
+        adjustSteps: string?,
+        showControls: boolean?,
+    }?
+)
     tmr = tmr or { state = "IDLE", remaining = 0, duration = 0, display = "00:00", flags = {} }
     local o = opts or {}
     local color = o.color or "primary"
+    local showHeader = o.showHeader ~= false
     local showProgress = o.showProgress ~= false
     local showFlags = o.showFlags == true
+    local showAdjust = o.showAdjust ~= false
+    local adjustSteps = o.adjustSteps
+    local showControls = o.showControls ~= false
+    local displayFontSize = (not showAdjust and not showControls) and 56 or (not showAdjust and 52 or 38)
 
     local isIdle = tmr.state == "IDLE"
     local isRunning = tmr.state == "RUNNING"
@@ -37,20 +55,22 @@ function M.render(tmr: any?, ringing: any?, opts: { color: string?, showProgress
 
     local rows = {}
 
-    table.insert(
-        rows,
-        ui.row({ key = "desk-tmr-header", gap = 4, align = "center", justify = "center" }, {
-            ui.glyph({ name = "hourglass", size = 14, color = isRunning and color or "on_surface_variant" }),
-            ui.label({ text = tr("tab.timer"), fontSize = 12, fontWeight = "medium", color = "on_surface_variant" }),
-        })
-    )
+    if showHeader then
+        table.insert(
+            rows,
+            ui.row({ key = "desk-tmr-header", gap = 4, align = "center", justify = "center" }, {
+                ui.glyph({ name = "hourglass", size = 14, color = isRunning and color or "on_surface_variant" }),
+                ui.label({ text = tr("tab.timer"), fontSize = 12, fontWeight = "medium", color = "on_surface_variant" }),
+            })
+        )
+    end
 
     table.insert(
         rows,
         ui.label({
             key = "desk-tmr-display",
             text = displayStr,
-            fontSize = 38,
+            fontSize = displayFontSize,
             fontWeight = "bold",
             color = timeColor,
             textAlign = "center",
@@ -72,111 +92,59 @@ function M.render(tmr: any?, ringing: any?, opts: { color: string?, showProgress
         )
     end
 
-    if isIdle or isPaused then
-        table.insert(
-            rows,
-            ui.row({ key = "desk-tmr-adjust", gap = 4, justify = "center" }, {
-                ui.button({
-                    key = "desk-tadj--5m",
-                    text = "-5m",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", -300)
-                    end,
-                }),
-                ui.button({
-                    key = "desk-tadj--1m",
-                    text = "-1m",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", -60)
-                    end,
-                }),
-                ui.button({
-                    key = "desk-tadj--30s",
-                    text = "-30s",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", -30)
-                    end,
-                }),
-                ui.button({
-                    key = "desk-tadj-+30s",
-                    text = "+30s",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", 30)
-                    end,
-                }),
-                ui.button({
-                    key = "desk-tadj-+1m",
-                    text = "+1m",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", 60)
-                    end,
-                }),
-                ui.button({
-                    key = "desk-tadj-+5m",
-                    text = "+5m",
-                    variant = "ghost",
-                    controlSize = "sm",
-                    onClick = function()
-                        common.cmd("timer", "adjust", 300)
-                    end,
-                }),
-            })
-        )
+    if showAdjust and (isIdle or isPaused) then
+        for _, row in ipairs(adjust.rows(adjustSteps, "desk-tadj", function(delta)
+            common.cmd("timer", "adjust", delta)
+        end, 4)) do
+            table.insert(rows, row)
+        end
     end
 
-    local toggleText = isRunning and tr("pause") or (isPaused and tr("resume") or tr("start"))
-    local toggleGlyph = isRunning and "player-pause" or "player-play"
-    local toggleVariant = isRunning and "secondary" or "primary"
+    if showControls then
+        local toggleText = isRunning and tr("pause") or (isPaused and tr("resume") or tr("start"))
+        local toggleGlyph = isRunning and "player-pause" or "player-play"
+        local toggleVariant = isRunning and "secondary" or "primary"
 
-    local controls = {
-        ui.button({
-            key = "desk-tmr-reset",
-            glyph = "refresh",
-            text = tr("reset"),
-            variant = isDone and "primary" or "ghost",
-            controlSize = "sm",
-            enabled = isActive or isDone or tmr.remaining > 0,
-            onClick = function()
-                common.cmd("timer", "reset")
-            end,
-        }),
-        ui.button({
-            key = "desk-tmr-toggle",
-            glyph = toggleGlyph,
-            text = toggleText,
-            variant = toggleVariant,
-            controlSize = "sm",
-            enabled = not isDone and (isActive or tmr.remaining > 0),
-            onClick = function()
-                if isRunning then
-                    common.cmd("timer", "pause")
-                else
-                    common.cmd("timer", "start")
-                end
-            end,
-        }),
-        ui.button({
-            key = "desk-tmr-flag",
-            glyph = "flag",
-            variant = "ghost",
-            controlSize = "sm",
-            enabled = isActive,
-            onClick = function()
-                common.cmd("timer", "flag", "")
-            end,
-        }),
-    }
-    table.insert(rows, ui.row({ key = "desk-tmr-controls", gap = 6, justify = "center" }, controls))
+        local controls = {
+            ui.button({
+                key = "desk-tmr-reset",
+                glyph = "refresh",
+                text = tr("reset"),
+                variant = isDone and "primary" or "ghost",
+                controlSize = "sm",
+                enabled = isActive or isDone or tmr.remaining > 0,
+                onClick = function()
+                    common.cmd("timer", "reset")
+                end,
+            }),
+            ui.button({
+                key = "desk-tmr-toggle",
+                glyph = toggleGlyph,
+                text = toggleText,
+                variant = toggleVariant,
+                controlSize = "sm",
+                enabled = not isDone and (isActive or tmr.remaining > 0),
+                onClick = function()
+                    if isRunning then
+                        common.cmd("timer", "pause")
+                    else
+                        common.cmd("timer", "start")
+                    end
+                end,
+            }),
+            ui.button({
+                key = "desk-tmr-flag",
+                glyph = "flag",
+                variant = "ghost",
+                controlSize = "sm",
+                enabled = isActive,
+                onClick = function()
+                    common.cmd("timer", "flag", "")
+                end,
+            }),
+        }
+        table.insert(rows, ui.row({ key = "desk-tmr-controls", gap = 6, justify = "center" }, controls))
+    end
 
     if showFlags and type(tmr.flags) == "table" and #tmr.flags > 0 then
         local latest = tmr.flags[#tmr.flags]
