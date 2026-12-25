@@ -76,6 +76,9 @@ stops watching the 0.6 wrapper file.
 
 The catalogue is read from the `catalogue` branch of
 `noctalia-dev/community-umbriel-shaders` and cached for a day; **Refresh** fetches it now.
+The panel opens before catalogue loading finishes. Cached and downloaded catalogues
+are processed in short batches while the panel is open; closing it pauses that work
+and reopening resumes it. A failed refresh keeps the previously loaded catalogue.
 Shader files and previews are downloaded from `raw.githubusercontent.com` at the
 catalogue's pinned commit. Umbriel compiles and runs the downloaded GLSL when its effect
 is used.
