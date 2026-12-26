@@ -14,9 +14,11 @@ local env = { paths = Config.paths(), selectionPath = dataDir .. "/selection.jso
 local hasUmbriel = noctalia.commandExists("umbriel")
 
 local sel = Selection.load(env.selectionPath)
-local cat = Catalogue.readCache(dataDir)
-local catState = cat and "ok" or "loading" -- ok | loading | offline | error
+local cat = nil
+local catState = "loading" -- ok | loading | offline | error
 local fetching = false
+local cacheChecked, panelOpen = false, false
+local catalogueJob, catalogueDone = nil, nil
 local setupState = "present" -- present | insert | manual
 local busy = false
 local message, messageIsError = nil, false
@@ -133,28 +135,70 @@ local function runSetup()
   end)
 end
 
+local function processCatalogue(raw, done)
+  catalogueJob, catalogueDone = Catalogue.load(raw), done
+  panel.setNeedsFrameTick(panelOpen)
+end
+
+local function catalogueResult(fresh, err)
+  fetching = false
+  if fresh then
+    if catState == "error" then
+      message = nil
+    end
+    cat, catState = fresh, "ok"
+  elseif cat then
+    catState = "offline"
+  else
+    catState = "error"
+    say(tr("banner.catalogue_error", { error = tostring(err) }), true)
+  end
+  render()
+end
+
 local function fetchCatalogue()
   if fetching then
     return
   end
   fetching = true
+  if catState == "error" then
+    message = nil
+  end
   if not cat then
     catState = "loading"
   end
-  Catalogue.fetch(dataDir, function(fresh, err)
-    fetching = false
-    if fresh then
-      if catState == "error" then
-        message = nil
-      end
-      cat, catState = fresh, "ok"
-    elseif cat then
-      catState = "offline"
-    else
-      catState = "error"
-      say(tr("banner.catalogue_error", { error = tostring(err) }), true)
+  Catalogue.fetch(function(raw, err)
+    if not raw then
+      catalogueResult(nil, err)
+      return
     end
-    render()
+    processCatalogue(raw, function(fresh, loadErr)
+      if fresh then
+        Catalogue.writeCache(dataDir, raw)
+      end
+      catalogueResult(fresh, loadErr)
+    end)
+  end)
+end
+
+local function loadCachedCatalogue()
+  cacheChecked, fetching = true, true
+  Catalogue.readCache(dataDir, function(raw)
+    if not raw then
+      fetching = false
+      fetchCatalogue()
+      return
+    end
+    processCatalogue(raw, function(cached)
+      fetching = false
+      if cached then
+        cat, catState = cached, "ok"
+      end
+      if not cached or Catalogue.isStale(dataDir) then
+        fetchCatalogue()
+      end
+      render()
+    end)
   end)
 end
 
@@ -832,10 +876,33 @@ render = function()
 end
 
 function onOpen()
+  panelOpen = true
   sel = Selection.load(env.selectionPath)
   refreshSetup()
-  if not cat or Catalogue.isStale(dataDir) then
+  render()
+  if catalogueJob then
+    panel.setNeedsFrameTick(true)
+  elseif not cacheChecked then
+    loadCachedCatalogue()
+  elseif not cat or Catalogue.isStale(dataDir) then
     fetchCatalogue()
   end
-  render()
+end
+
+function onFrameTick()
+  if not panelOpen or not catalogueJob then
+    return
+  end
+  local complete, result, err = catalogueJob.step()
+  if complete then
+    local done = catalogueDone
+    catalogueJob, catalogueDone = nil, nil
+    panel.setNeedsFrameTick(false)
+    done(result, err)
+  end
+end
+
+function onClose()
+  panelOpen = false
+  panel.setNeedsFrameTick(false)
 end
