@@ -48,6 +48,9 @@ local function validKey(key)
 end
 
 local function validSettings(settings)
+  if type(settings) ~= "table" then
+    return false
+  end
   for key, value in pairs(settings) do
     local t = type(value)
     if not validKey(key) or (t ~= "string" and t ~= "number" and t ~= "boolean") then
@@ -64,23 +67,61 @@ local function hasEntryFields(effect)
     and type(effect.preset) == "string"
 end
 
-local function isListable(effect)
-  local activation = effect.activation
-  return effect.role == "effect"
-    and type(effect.uses) == "table"
-    and type(activation) == "table"
-    and type(activation.include) == "table"
-    and type(activation.settings) == "table"
-    and validSettings(activation.settings)
-    and (effect.dependencies == nil or type(effect.dependencies) == "table")
+local function presetPath(effect)
+  return (effect.path or effect.id) .. "/effect.toml"
 end
 
-local function isFamily(family)
-  return type(family) == "table"
-    and type(family.name) == "string"
-    and type(family.activation) == "table"
-    and type(family.activation.settings) == "table"
-    and validSettings(family.activation.settings)
+local function isListable(effect)
+  if
+    effect.role ~= "effect"
+    or type(effect.uses) ~= "table"
+    or #effect.uses == 0
+    or (effect.dependencies ~= nil and type(effect.dependencies) ~= "table")
+  then
+    return false
+  end
+  if effect.kind == "backdrop" then
+    return #effect.uses == 1
+      and effect.uses[1] == Slots.backdrop
+      and safe(effect.path or effect.id)
+      and type(effect.install_files) == "table"
+      and table.find(effect.install_files, presetPath(effect)) ~= nil
+  end
+  for _, slot in ipairs(effect.uses) do
+    if not table.find(Slots.global, slot) then
+      return false
+    end
+  end
+  local activation = effect.activation
+  return type(activation) == "table"
+    and type(activation.include) == "table"
+    and validSettings(activation.settings)
+end
+
+local function indexFamily(family, backdrops)
+  if type(family) ~= "table" or type(family.name) ~= "string" then
+    return nil
+  end
+  local activation = family.activation
+  if activation ~= nil then
+    return type(activation) == "table" and validSettings(activation.settings) and family or nil
+  end
+  -- Glass groups alternatives. Only offer members that passed the Browse checks.
+  if type(family.id) ~= "string" or type(family.members) ~= "table" then
+    return nil
+  end
+  local alternatives = {}
+  for _, id in ipairs(family.members) do
+    if backdrops[id] then
+      table.insert(alternatives, backdrops[id])
+    end
+  end
+  if #alternatives == 0 then
+    return nil
+  end
+  local group = table.clone(family)
+  group.alternatives = alternatives
+  return group
 end
 
 function M.index(data)
@@ -107,7 +148,7 @@ function M.index(data)
     end
   end
   -- An effect is only offered when every dependency it names is indexed.
-  local listed = {}
+  local listed, backdrops = {}, {}
   for _, effect in ipairs(cat.effects) do
     local complete = true
     for _, depId in ipairs(effect.dependencies or {}) do
@@ -117,6 +158,9 @@ function M.index(data)
     end
     if complete then
       table.insert(listed, effect)
+      if effect.kind == "backdrop" then
+        backdrops[effect.id] = effect
+      end
     end
   end
   cat.effects = listed
@@ -126,8 +170,9 @@ function M.index(data)
   end
   table.sort(cat.effects, byName)
   for _, family in ipairs(type(data.families) == "table" and data.families or {}) do
-    if isFamily(family) then
-      table.insert(cat.families, family)
+    local indexed = indexFamily(family, backdrops)
+    if indexed then
+      table.insert(cat.families, indexed)
     end
   end
   table.sort(cat.families, byName)
@@ -187,11 +232,17 @@ function M.resolve(cat, effect, slot, shadersDir)
     end
   end
   local base = shadersDir .. "/" .. cat.revision .. "/"
+  local activation = effect.activation
+  if slot == Slots.backdrop then
+    -- Include the original preset with its glass inputs and ordered passes.
+    -- The user-selected app supplies the rule, never the catalogue example.
+    activation = { include = { presetPath(effect) }, settings = {} }
+  end
   local include = {}
-  for _, path in ipairs(effect.activation.include) do
+  for _, path in ipairs(activation.include) do
     table.insert(include, base .. path)
   end
-  local settings = Slots.filter(effect.activation.settings, slot)
+  local settings = Slots.filter(activation.settings, slot)
   for key, value in pairs(Slots.selector(slot, effect.preset)) do
     if settings[key] == nil then
       settings[key] = value
@@ -212,10 +263,13 @@ end
 -- The member effect a family selects for each slot, read from its activation.
 function M.familySlots(cat, family)
   local out = {}
+  if not family.activation then
+    return out
+  end
   for key, value in pairs(family.activation.settings) do
     local slot = key:match("^(effects%.[%w_]+)$") or key:match("^(animation%.[%w_]+)%.effect$")
     local effect = slot and type(value) == "string" and cat.byPreset[value]
-    if effect and table.find(Slots.list, slot) then
+    if effect and effect.kind ~= "backdrop" and table.find(Slots.global, slot) then
       out[slot] = effect
     end
   end

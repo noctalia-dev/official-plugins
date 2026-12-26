@@ -193,23 +193,6 @@ local function endPicking()
   picking, tab, query = nil, "slots", ""
 end
 
-local function applyEffect(effect, slot)
-  local target = picking
-  if target then
-    endPicking()
-  end
-  local entry = Catalogue.resolve(cat, effect, slot, env.paths.shaders)
-  if target and target.app_id then
-    commit(function(n)
-      Selection.setApp(n, target.app_id, slot, entry)
-    end)
-  else
-    commit(function(n)
-      n.slots[slot] = entry
-    end)
-  end
-end
-
 local function removeImport(effect)
   commit(
     function(n)
@@ -251,9 +234,11 @@ local function muted(text)
 end
 
 local expanded = nil -- slot whose details are open
+local pendingBackdrop = nil -- resolved preset awaiting an application from Browse or Families
 local openApps = nil -- sorted app IDs of open windows, nil until read
 
 local function loadOpenApps()
+  openApps = nil
   local started = noctalia.runAsync({ "umbriel", "windows", "--json" }, function(result)
     local windows = noctalia.json.decode(result.stdout or "")
     local seen, apps = {}, {}
@@ -274,10 +259,56 @@ local function loadOpenApps()
   end
 end
 
+-- A prompt followed by app IDs or named presets. The prompt has index zero.
+local function choice(key, prompt, items, onChoose)
+  local options = { prompt }
+  for _, item in ipairs(items) do
+    table.insert(options, type(item) == "string" and item or item.name)
+  end
+  return ui.select({
+    key = key,
+    options = options,
+    selectedIndex = 0,
+    controlSize = "sm",
+    enabled = canApply(),
+    onChange = function(value)
+      local item = items[tonumber(value) or 0]
+      if item then
+        onChoose(item)
+      end
+    end,
+  })
+end
+
+local function setApp(slot, appId, entry)
+  pendingBackdrop, expanded = nil, slot
+  endPicking()
+  commit(function(n)
+    Selection.setApp(n, appId, slot, entry)
+  end)
+end
+
+local function applyEffect(effect, slot)
+  local entry = Catalogue.resolve(cat, effect, slot, env.paths.shaders)
+  if picking and picking.app_id then
+    setApp(slot, picking.app_id, entry)
+  elseif slot == Slots.backdrop then
+    pendingBackdrop = entry
+    loadOpenApps()
+    render()
+  else
+    if picking then
+      endPicking()
+    end
+    commit(function(n)
+      n.slots[slot] = entry
+    end)
+  end
+end
+
 local function toggleDetails(slot)
   expanded = expanded ~= slot and slot or nil
   if expanded and Slots.appSlots[slot] then
-    openApps = nil
     loadOpenApps()
   end
   render()
@@ -346,11 +377,30 @@ local function timingNodes(slot, entry)
   )
 end
 
-local function appNodes(slot)
-  local out = { ui.label({ text = tr("apps.title"), fontWeight = "bold", fontSize = 12 }) }
+-- Details lists existing rules. When a preset was chosen first, offer all
+-- open apps, including those whose current rule can be replaced.
+local function appNodes(slot, preset)
+  local title = preset and tr("apps.choose_for", { name = preset.name }) or tr("apps.title")
+  local out = {
+    ui.row(
+      { gap = 8, align = "center" },
+      nodes(
+        ui.label({ text = title, fontWeight = "bold", fontSize = 12, flexGrow = 1 }),
+        button(tr("apps.refresh"), function()
+          loadOpenApps()
+          render()
+        end, { variant = "ghost", enabled = openApps ~= nil }),
+        preset
+          and button(tr("browse.cancel"), function()
+            pendingBackdrop = nil
+            render()
+          end, { variant = "ghost" })
+      )
+    ),
+  }
   local assigned = {}
   for _, rule in ipairs(sel.apps) do
-    if rule.slot == slot then
+    if not preset and rule.slot == slot then
       assigned[rule.app_id] = true
       table.insert(
         out,
@@ -375,30 +425,26 @@ local function appNodes(slot)
   end
   if openApps == nil then
     table.insert(out, hint(tr("apps.loading")))
+  elseif #openApps == 0 then
+    table.insert(out, hint(tr("apps.empty")))
   else
-    local choices, labels = {}, { tr("apps.add") }
+    local choices = {}
     for _, app in ipairs(openApps) do
       if not assigned[app] then
         table.insert(choices, app)
-        table.insert(labels, app)
       end
     end
     if #choices > 0 then
+      local prompt = preset and tr("apps.choose") or tr("apps.add")
       table.insert(
         out,
-        ui.select({
-          key = slot .. ":add",
-          options = labels,
-          selectedIndex = 0,
-          controlSize = "sm",
-          enabled = canApply(),
-          onChange = function(value)
-            local index = tonumber(value) or 0
-            if index > 0 then
-              pick(slot, choices[index])
-            end
-          end,
-        })
+        choice(slot .. ":add", prompt, choices, function(app)
+          if preset then
+            setApp(slot, app, preset)
+          else
+            pick(slot, app)
+          end
+        end)
       )
     end
   end
@@ -409,7 +455,8 @@ end
 local function slotsTab()
   local out = {}
   for _, slot in ipairs(Slots.list) do
-    local entry = sel.slots[slot]
+    local perApp = slot == Slots.backdrop
+    local entry = not perApp and sel.slots[slot]
     local hasDetails = Slots.appSlots[slot] ~= nil or (entry ~= nil and Slots.isAnimation(slot))
     local children = {
       ui.row(
@@ -418,14 +465,15 @@ local function slotsTab()
           ui.column({ gap = 2, flexGrow = 1 }, {
             ui.label({ text = slotLabel(slot), fontWeight = "bold" }),
             ui.label({
-              text = entry and entry.name or tr("slots.none"),
+              text = perApp and tr("slots.per_app") or entry and entry.name or tr("slots.none"),
               color = entry and "primary" or "on_surface_variant",
               fontSize = 12,
             }),
           }),
-          button(tr("slots.change"), function()
-            pick(slot, nil)
-          end, { enabled = canApply() }),
+          not perApp
+            and button(tr("slots.change"), function()
+              pick(slot, nil)
+            end, { enabled = canApply() }),
           entry
             and button(tr("slots.clear"), function()
               commit(function(n)
@@ -468,7 +516,8 @@ local function effectCard(effect)
   local buttons = {}
   local slots = picking and { picking.slot } or effect.uses
   for _, slot in ipairs(slots) do
-    local text = #slots == 1 and tr("browse.apply")
+    local text = slot == Slots.backdrop and not picking and tr("apps.choose")
+      or #slots == 1 and tr("browse.apply")
       or tr("browse.apply_to", { slot = slotLabel(slot) })
     table.insert(
       buttons,
@@ -598,10 +647,7 @@ local function browseTab()
           ui.label({ text = text, flexGrow = 1 }),
           target.app_id
             and button(tr("apps.off"), function()
-              endPicking()
-              commit(function(n)
-                Selection.setApp(n, target.app_id, target.slot, nil)
-              end)
+              setApp(target.slot, target.app_id, nil)
             end, { enabled = canApply() }),
           button(tr("browse.cancel"), function()
             endPicking()
@@ -695,24 +741,39 @@ local function familiesTab()
   end
   local out = {}
   for _, family in ipairs(cat.families) do
-    local members = {}
-    for slot, effect in pairs(Catalogue.familySlots(cat, family)) do
-      table.insert(members, slotLabel(slot) .. ": " .. effect.name)
-    end
-    table.sort(members)
-    table.insert(
-      out,
-      card(family.id, {
-        ui.label({ text = family.name, fontWeight = "bold" }),
-        ui.label({ text = family.description or "", fontSize = 12, maxLines = 3 }),
-        hint(table.concat(members, " · ")),
+    local children = {
+      ui.label({ text = family.name, fontWeight = "bold" }),
+      ui.label({ text = family.description or "", fontSize = 12, maxLines = 3 }),
+    }
+    if family.activation then
+      local members = {}
+      for slot, effect in pairs(Catalogue.familySlots(cat, family)) do
+        table.insert(members, slotLabel(slot) .. ": " .. effect.name)
+      end
+      table.sort(members)
+      table.insert(children, hint(table.concat(members, " · ")))
+      table.insert(
+        children,
         ui.row({ justify = "end" }, {
           button(tr("families.apply"), function()
             applyFamily(family)
           end, { variant = "primary", enabled = canApply() }),
-        }),
-      })
-    )
+        })
+      )
+    else
+      table.insert(
+        children,
+        choice(
+          family.id .. ":backdrop",
+          tr("families.choose_backdrop"),
+          family.alternatives,
+          function(effect)
+            applyEffect(effect, Slots.backdrop)
+          end
+        )
+      )
+    end
+    table.insert(out, card(family.id, children))
   end
   return out
 end
@@ -798,7 +859,7 @@ end
 local function tabs()
   local function tabButton(id)
     return button(tr("tabs." .. id), function()
-      tab, picking, query = id, nil, ""
+      tab, picking, pendingBackdrop, query = id, nil, nil, ""
       render()
     end, { variant = tab == id and "primary" or "ghost" })
   end
@@ -807,7 +868,9 @@ end
 
 render = function()
   local body
-  if tab == "browse" then
+  if pendingBackdrop then
+    body = appNodes(Slots.backdrop, pendingBackdrop)
+  elseif tab == "browse" then
     body = browseTab()
   elseif tab == "families" then
     body = familiesTab()
@@ -827,11 +890,13 @@ render = function()
       })
     )
   end
-  table.insert(children, ui.scroll({ key = "body:" .. tab, flexGrow = 1, gap = 8 }, body))
+  local bodyKey = pendingBackdrop and "body:apps" or "body:" .. tab
+  table.insert(children, ui.scroll({ key = bodyKey, flexGrow = 1, gap = 8 }, body))
   panel.render(ui.column({ flexGrow = 1, gap = 10, padding = 16 }, children))
 end
 
 function onOpen()
+  pendingBackdrop = nil
   sel = Selection.load(env.selectionPath)
   refreshSetup()
   if not cat or Catalogue.isStale(dataDir) then

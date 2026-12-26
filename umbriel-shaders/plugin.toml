@@ -1,6 +1,6 @@
 id = "barrulus/umbriel-shaders"
 name = "Umbriel Shaders"
-version = "0.7.0"
+version = "0.8.0"
 plugin_api = 43
 author = "Barrulus"
 license = "MIT"

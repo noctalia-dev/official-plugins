@@ -42,7 +42,7 @@ end
 -- Every entry in use: slots in display order, then app rules.
 function M.entries(sel)
   local out = {}
-  for _, slot in ipairs(Slots.list) do
+  for _, slot in ipairs(Slots.global) do
     if sel.slots[slot] then
       table.insert(out, sel.slots[slot])
     end
