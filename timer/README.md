@@ -27,7 +27,8 @@ Add desktop widgets from Noctalia's desktop-widget editor (`noctalia msg desktop
 1. **`noctalia/timer:desktop`** (Unified / Countdown Timer):
    - Supports setting `mode` (`timer`, `stopwatch`, `pomodoro`, `smart`). Default is `timer`.
    - `Smart` mode allows setting a priority order just like the bar widget. Default is `T > S > P`
-   - Large formatted time display, progress bar, quick `-5m`/`-1m`/`-30s`/`+30s`/`+1m`/`+5m` adjust buttons, Reset, Start/Pause, and Flag controls.
+   - Large formatted time display, optional progress bar, customizable quick adjust buttons, Reset, Start/Pause, and Flag/Skip/Loop controls.
+   - Toggle `show_header`, `show_adjust`, and `show_controls` off for a compact, easier-to-read clock when scaling the widget smaller.
 
 All desktop widgets reflect live state from the headless service and show a dismiss banner while an alarm or an alert of the displayed mode is ringing (`smart` shows it for every alert).
 
@@ -102,8 +103,12 @@ Per-widget settings are set in the widget's own settings; the rest are plugin-wi
 | `mode` | `timer` | Display mode for `desktop`: `timer`, `stopwatch`, `pomodoro`, `smart` |
 | `priority_order` | T > S > P | Priority ordering for Smart Auto mode |
 | `color` | `primary` | Accent color role for time and progress |
+| `show_header` | `true` | Show the icon and mode title above the clock |
 | `show_progress` | `true` | Show progress bar |
 | `show_flags` | `false` | Show latest lap or flag |
+| `show_adjust` | `true` | Show quick +/- duration adjustment buttons (Timer & Pomodoro) |
+| `desktop_adjust_steps` | `-5m,-1m,-30s,+30s,+1m,+5m` | Custom comma-separated +/- steps (`;` splits into multiple rows) |
+| `show_controls` | `true` | Show Reset, Start/Pause, and action buttons |
 | `show_dots` | `true` | Show Pomodoro stage indicator dots |
 
 ### Plugin Settings
@@ -120,6 +125,17 @@ Per-widget settings are set in the widget's own settings; the rest are plugin-wi
 | `pomo_sessions` | 4 | Focus sessions per cycle (1-12) |
 | `pomo_auto_start` | On | Start the next stage automatically once the alert is dismissed |
 | `default_tab` | Last opened | Which panel tab opens (`last`, `alarms`, `stopwatch`, `timer`, or `pomodoro`) |
+| `adjust_steps` | `-5m,-1m,-30s,+30s,+1m,+5m` | Custom +/- steps for the panel (see **Custom Adjust Buttons** below) |
+
+### Custom Adjust Buttons
+
+Both `adjust_steps` (panel) and `desktop_adjust_steps` (per desktop widget) use the same syntax:
+
+- **Separators:** `,` separates buttons in a row; `;` starts a new row.
+- **Format:** optional single `+` or `-` followed by integer seconds (e.g. `+45`, `-30`) or combinations of `h`, `m`, and `s` (e.g. `-5m`, `+1h30m`, `-1.5m`). Bare numbers are treated as seconds.
+- **Limits:** max `3` rows, max `8` buttons per row, max `±24h` (`86400s`) per button. Duplicate units (e.g. `+5m5m`), hex/scientific notation (`0x10`, `1e5`), double signs (`--5m`), and trailing text (`+5mfoo`) are rejected.
+- **Invalid entries:** Noctalia's settings UI has no plugin validator hook, so rejected tokens are shown in a compact error line beneath the buttons instead (valid buttons are formatted canonically, e.g. `+ 5M` → `+5m`). If no valid buttons remain, defaults are restored.
+- **Live updates:** Changing `adjust_steps` refreshes an already-open panel automatically.
 
 ---
 

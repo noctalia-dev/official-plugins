@@ -1,5 +1,6 @@
 --!nonstrict
 local common = require("./common.luau")
+local adjust = require("../adjust.luau")
 local tr = common.tr
 
 local M = {}
@@ -105,63 +106,6 @@ function M.render()
         })
     end
 
-    local adjustRow = ui.row({ gap = 6, justify = "center" }, {
-        ui.button({
-            key = "tadj--300",
-            text = "-5m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", -300)
-            end,
-        }),
-        ui.button({
-            key = "tadj--60",
-            text = "-1m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", -60)
-            end,
-        }),
-        ui.button({
-            key = "tadj--30",
-            text = "-30s",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", -30)
-            end,
-        }),
-        ui.button({
-            key = "tadj-30",
-            text = "+30s",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", 30)
-            end,
-        }),
-        ui.button({
-            key = "tadj-60",
-            text = "+1m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", 60)
-            end,
-        }),
-        ui.button({
-            key = "tadj-300",
-            text = "+5m",
-            variant = "ghost",
-            controlSize = "sm",
-            onClick = function()
-                common.cmd("timer", "adjust", 300)
-            end,
-        }),
-    })
-
     local controls = ui.row({ gap = 8, justify = "center" }, {
         ui.button({
             key = "tctl-reset",
@@ -210,7 +154,12 @@ function M.render()
         table.insert(parts, ui.separator({}))
     end
     if not isDone then
-        table.insert(parts, adjustRow)
+        table.insert(
+            parts,
+            adjust.section(noctalia.getConfig("adjust_steps"), "tadj", function(delta)
+                common.cmd("timer", "adjust", delta)
+            end, 6)
+        )
     end
     table.insert(parts, controls)
 

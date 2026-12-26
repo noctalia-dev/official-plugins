@@ -1,6 +1,6 @@
 id = "noctalia/timer"
 name = "Timer"
-version = "2.0.1"
+version = "2.0.2"
 plugin_api = 43
 author = "noctalia"
 license = "MIT"
@@ -155,6 +155,13 @@ options = [
   { value = "pomodoro", label_key = "tab.pomodoro" },
 ]
 
+[[setting]]
+key = "adjust_steps"
+type = "string"
+label_key = "settings.adjust_steps.label"
+description_key = "settings.adjust_steps.description"
+default = "-5m,-1m,-30s,+30s,+1m,+5m"
+
 # Service
 
 [[service]]
@@ -221,6 +228,13 @@ entry = "desktop.luau"
   default = "primary"
 
   [[desktop_widget.setting]]
+  key = "show_header"
+  type = "bool"
+  label_key = "settings.show_header.label"
+  description_key = "settings.show_header.description"
+  default = true
+
+  [[desktop_widget.setting]]
   key = "show_progress"
   type = "bool"
   label_key = "settings.show_progress.label"
@@ -233,6 +247,28 @@ entry = "desktop.luau"
   label_key = "settings.show_flags.label"
   description_key = "settings.show_flags.description"
   default = false
+
+  [[desktop_widget.setting]]
+  key = "show_adjust"
+  type = "bool"
+  label_key = "settings.show_adjust.label"
+  description_key = "settings.show_adjust.description"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "desktop_adjust_steps"
+  type = "string"
+  label_key = "settings.desktop_adjust_steps.label"
+  description_key = "settings.desktop_adjust_steps.description"
+  default = "-5m,-1m,-30s,+30s,+1m,+5m"
+  visible_when = { key = "show_adjust", values = [true] }
+
+  [[desktop_widget.setting]]
+  key = "show_controls"
+  type = "bool"
+  label_key = "settings.show_controls.label"
+  description_key = "settings.show_controls.description"
+  default = true
 
   [[desktop_widget.setting]]
   key = "show_dots"
