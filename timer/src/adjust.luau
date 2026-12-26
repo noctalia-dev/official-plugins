@@ -6,76 +6,135 @@
 local M = {}
 
 M.DEFAULT_STEPS = "-5m,-1m,-30s,+30s,+1m,+5m"
-local MAX_ROWS = 3
-local MAX_PER_ROW = 8
+M.MAX_ROWS = 3
+M.MAX_PER_ROW = 8
+M.MAX_DELTA_SECONDS = 24 * 3600
+local MAX_SHOWN_INVALID = 4
 
 local function trim(s)
     return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
-local function parseDelta(token)
+local function formatDelta(delta)
+    local sign = delta < 0 and "-" or "+"
+    local rem = math.abs(delta)
+    local h = rem // 3600
+    rem = rem % 3600
+    local m = rem // 60
+    local sec = rem % 60
+    local parts = {}
+    if h > 0 then
+        table.insert(parts, h .. "h")
+    end
+    if m > 0 then
+        table.insert(parts, m .. "m")
+    end
+    if sec > 0 then
+        table.insert(parts, sec .. "s")
+    end
+    return sign .. table.concat(parts)
+end
+
+-- Strict parser mirroring alarms.luau:parseField():
+--   - Single optional leading + or - (no --5m / +-5m)
+--   - Bare integer seconds: digits only (no hex 0x10, scientific 1e5, decimals, or junk)
+--   - Units: full string consumed strictly as <num><h|m|s> with no duplicate units
+--   - Clamped to 1 .. MAX_DELTA_SECONDS (24h)
+function M.parseDelta(token)
+    if type(token) ~= "string" then
+        return nil
+    end
     local s = trim(token):lower()
     if s == "" then
         return nil
     end
 
-    local sign = 1
-    local first = s:sub(1, 1)
-    if first == "-" then
-        sign = -1
-        s = s:sub(2)
-    elseif first == "+" then
-        s = s:sub(2)
+    local signStr, rest = s:match("^([+-]?)(.*)$")
+    if not rest or rest == "" then
+        return nil
     end
+    local sign = signStr == "-" and -1 or 1
 
-    if s:find("[hms]") then
-        local total = 0
-        local matched = false
-        local h = s:match("(%d+%.?%d*)%s*h")
-        if h then
-            total += (tonumber(h) or 0) * 3600
-            matched = true
-        end
-        local m = s:match("(%d+%.?%d*)%s*m")
-        if m then
-            total += (tonumber(m) or 0) * 60
-            matched = true
-        end
-        local sec = s:match("(%d+%.?%d*)%s*s")
-        if sec then
-            total += (tonumber(sec) or 0)
-            matched = true
-        end
-        if matched and total > 0 then
-            return sign * math.floor(total)
-        end
+    -- Reject a second sign (e.g. "--5m", "+-5m")
+    if rest:sub(1, 1) == "+" or rest:sub(1, 1) == "-" then
         return nil
     end
 
-    local num = tonumber(s)
-    if num and num > 0 and num < math.huge then
-        return sign * math.floor(num)
+    -- Bare integer seconds only.
+    if rest:match("^%d+$") then
+        local num = tonumber(rest)
+        if not num or num <= 0 or num > M.MAX_DELTA_SECONDS then
+            return nil
+        end
+        return sign * num
     end
-    return nil
+
+    -- Unit form: consume the entire string strictly as <number><h|m|s> segments.
+    local pos = 1
+    local len = #rest
+    local seen = {}
+    local total = 0
+    local matched = false
+
+    while pos <= len do
+        local _, nextPos, numStr, unit = rest:find("^%s*(%d+%.?%d*)%s*([hms])", pos)
+        if not nextPos then
+            return nil
+        end
+        if seen[unit] then
+            return nil
+        end
+        local num = tonumber(numStr)
+        if not num or num < 0 or num >= math.huge then
+            return nil
+        end
+        seen[unit] = true
+        if unit == "h" then
+            total += num * 3600
+        elseif unit == "m" then
+            total += num * 60
+        else
+            total += num
+        end
+        matched = true
+        pos = nextPos + 1
+    end
+
+    if not matched then
+        return nil
+    end
+
+    local secs = math.floor(total)
+    if secs <= 0 or secs > M.MAX_DELTA_SECONDS then
+        return nil
+    end
+    return sign * secs
 end
 
+-- Returns (parsedRows, invalidTokens, usedFallback).
 function M.parseRows(raw)
-    local src = (type(raw) == "string" and trim(raw) ~= "") and raw or M.DEFAULT_STEPS
+    local isBlank = type(raw) ~= "string" or trim(raw) == ""
+    local src = isBlank and M.DEFAULT_STEPS or raw
     local parsedRows = {}
+    local invalid = {}
 
     for rowStr in src:gmatch("[^;]+") do
-        if #parsedRows >= MAX_ROWS then
+        if #parsedRows >= M.MAX_ROWS then
             break
         end
         local btns = {}
         for tok in rowStr:gmatch("[^,]+") do
-            if #btns >= MAX_PER_ROW then
+            if #btns >= M.MAX_PER_ROW then
                 break
             end
-            local label = trim(tok)
-            local delta = parseDelta(label)
-            if delta and delta ~= 0 then
-                table.insert(btns, { label = label, delta = delta })
+            local cleaned = trim(tok)
+            if cleaned ~= "" then
+                local delta = M.parseDelta(cleaned)
+                if delta then
+                    table.insert(btns, { label = formatDelta(delta), delta = delta })
+                else
+                    table.insert(invalid, cleaned)
+                end
             end
         end
         if #btns > 0 then
@@ -83,22 +142,41 @@ function M.parseRows(raw)
         end
     end
 
-    if #parsedRows == 0 and src ~= M.DEFAULT_STEPS then
-        return M.parseRows(M.DEFAULT_STEPS)
+    if #parsedRows == 0 and not isBlank then
+        local defaultRows = M.parseRows(M.DEFAULT_STEPS)
+        return defaultRows, invalid, true
     end
-    return parsedRows
+    return parsedRows, invalid, false
 end
 
-function M.rows(raw, keyPrefix, onAdjust, gap)
-    local nodes = {}
-    local parsed = M.parseRows(raw)
+local function formatInvalidList(invalid)
+    local shown = {}
+    local limit = math.min(#invalid, MAX_SHOWN_INVALID)
+    for i = 1, limit do
+        table.insert(shown, invalid[i])
+    end
+    local summary = table.concat(shown, ", ")
+    if #invalid > MAX_SHOWN_INVALID then
+        summary = summary .. string.format(" (+%d)", #invalid - MAX_SHOWN_INVALID)
+    end
+    return summary
+end
+
+-- Returns one keyed ui.column wrapping all adjust rows and an optional invalid-token hint.
+-- Keeping a single container node prevents dynamic row counts from shifting sibling indices.
+function M.section(raw, keyPrefix, onAdjust, gap)
+    local tr = noctalia.tr
+    local parsed, invalid, usedFallback = M.parseRows(raw)
+    local rowGap = gap or 6
+    local children = {}
+
     for rIdx, btns in ipairs(parsed) do
-        local children = {}
+        local rowBtns = {}
         for bIdx, b in ipairs(btns) do
             table.insert(
-                children,
+                rowBtns,
                 ui.button({
-                    key = string.format("%s-%d-%d", keyPrefix, rIdx, bIdx),
+                    key = string.format("%s-%d-%d-%d", keyPrefix, rIdx, bIdx, b.delta),
                     text = b.label,
                     variant = "ghost",
                     controlSize = "sm",
@@ -108,9 +186,27 @@ function M.rows(raw, keyPrefix, onAdjust, gap)
                 })
             )
         end
-        table.insert(nodes, ui.row({ key = string.format("%s-row-%d", keyPrefix, rIdx), gap = gap or 6, justify = "center" }, children))
+        table.insert(
+            children,
+            ui.row({ key = string.format("%s-row-%d", keyPrefix, rIdx), gap = rowGap, justify = "center" }, rowBtns)
+        )
     end
-    return nodes
+
+    if #invalid > 0 then
+        local msgKey = usedFallback and "adjust.invalid_fallback" or "adjust.invalid_skipped"
+        table.insert(
+            children,
+            ui.label({
+                key = keyPrefix .. "-invalid-hint",
+                text = tr(msgKey, { tokens = formatInvalidList(invalid) }),
+                fontSize = 11,
+                color = "error",
+                textAlign = "center",
+            })
+        )
+    end
+
+    return ui.column({ key = keyPrefix .. "-section", gap = rowGap, align = "center" }, children)
 end
 
 return M

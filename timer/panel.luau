@@ -202,6 +202,10 @@ noctalia.state.watch("timer.ringing", function(v)
     render()
 end)
 
+noctalia.state.watch("timer.cfg_rev", function()
+    render()
+end)
+
 function onOpenSettings()
     noctalia.openSettings()
 end

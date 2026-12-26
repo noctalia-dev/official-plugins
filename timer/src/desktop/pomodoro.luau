@@ -140,11 +140,12 @@ function M.render(
     end
 
     if showAdjust then
-        for _, row in ipairs(adjust.rows(adjustSteps, "desk-padj", function(delta)
-            common.cmd("pomo", "adjust_remaining", delta)
-        end, 4)) do
-            table.insert(rows, row)
-        end
+        table.insert(
+            rows,
+            adjust.section(adjustSteps, "desk-padj", function(delta)
+                common.cmd("pomo", "adjust_remaining", delta)
+            end, 4)
+        )
     end
 
     if showControls then

@@ -154,11 +154,12 @@ function M.render()
         table.insert(parts, ui.separator({}))
     end
     if not isDone then
-        for _, row in ipairs(adjust.rows(noctalia.getConfig("adjust_steps"), "tadj", function(delta)
-            common.cmd("timer", "adjust", delta)
-        end, 6)) do
-            table.insert(parts, row)
-        end
+        table.insert(
+            parts,
+            adjust.section(noctalia.getConfig("adjust_steps"), "tadj", function(delta)
+                common.cmd("timer", "adjust", delta)
+            end, 6)
+        )
     end
     table.insert(parts, controls)
 

@@ -181,14 +181,12 @@ function M.render()
         header,
         dotRow,
         clock,
+        adjust.section(noctalia.getConfig("adjust_steps"), "padj", function(delta)
+            common.cmd("pomo", "adjust_remaining", delta)
+        end, 6),
+        controls_1,
+        controls_2,
     }
-    for _, row in ipairs(adjust.rows(noctalia.getConfig("adjust_steps"), "padj", function(delta)
-        common.cmd("pomo", "adjust_remaining", delta)
-    end, 6)) do
-        table.insert(parts, row)
-    end
-    table.insert(parts, controls_1)
-    table.insert(parts, controls_2)
 
     local flagsSection =
         common.flagList(pomo.flags, "pomo", renamingFlagId, setRenamingFlagId, renameDraft, setRenameDraft)

@@ -93,11 +93,12 @@ function M.render(
     end
 
     if showAdjust and (isIdle or isPaused) then
-        for _, row in ipairs(adjust.rows(adjustSteps, "desk-tadj", function(delta)
-            common.cmd("timer", "adjust", delta)
-        end, 4)) do
-            table.insert(rows, row)
-        end
+        table.insert(
+            rows,
+            adjust.section(adjustSteps, "desk-tadj", function(delta)
+                common.cmd("timer", "adjust", delta)
+            end, 4)
+        )
     end
 
     if showControls then

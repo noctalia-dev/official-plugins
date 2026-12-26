@@ -258,8 +258,8 @@ entry = "desktop.luau"
   [[desktop_widget.setting]]
   key = "desktop_adjust_steps"
   type = "string"
-  label_key = "settings.adjust_steps.label"
-  description_key = "settings.adjust_steps.description"
+  label_key = "settings.desktop_adjust_steps.label"
+  description_key = "settings.desktop_adjust_steps.description"
   default = "-5m,-1m,-30s,+30s,+1m,+5m"
   visible_when = { key = "show_adjust", values = [true] }
 

@@ -1,4 +1,8 @@
 {
+  "adjust": {
+    "invalid_fallback": "Invalid adjust buttons \u2014 using defaults ({tokens})",
+    "invalid_skipped": "Ignored invalid adjust buttons: {tokens}"
+  },
   "alarm": {
     "add_btn": "Add Alarm",
     "add_title": "New Alarm",
@@ -76,8 +80,8 @@
   "save": "Save",
   "settings": {
     "adjust_steps": {
-      "description": "comma separated +/- adjust steps. Use ; to start a new row.",
-      "label": "Adjust Buttons"
+      "description": "Panel +/- steps: comma-separated, ; for new rows (max 3x8). Units: s, m, h or seconds (max 24h).",
+      "label": "Panel Adjust Buttons"
     },
     "alarm_missed_grace": {
       "description": "Alarms found more than this many minutes late (computer asleep or shell off) are reported as missed instead of ringing (0 = always ring)",
@@ -101,6 +105,10 @@
       "description": "Which tab opens when you open the panel",
       "label": "Default Panel Tab",
       "last": "Last opened"
+    },
+    "desktop_adjust_steps": {
+      "description": "Desktop +/- steps: comma-separated, ; for new rows (max 3x8). Units: s, m, h or seconds (max 24h).",
+      "label": "Desktop Adjust Buttons"
     },
     "desktop_mode": {
       "description": "What this desktop widget displays",

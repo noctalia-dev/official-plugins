@@ -125,7 +125,17 @@ Per-widget settings are set in the widget's own settings; the rest are plugin-wi
 | `pomo_sessions` | 4 | Focus sessions per cycle (1-12) |
 | `pomo_auto_start` | On | Start the next stage automatically once the alert is dismissed |
 | `default_tab` | Last opened | Which panel tab opens (`last`, `alarms`, `stopwatch`, `timer`, or `pomodoro`) |
-| `adjust_steps` | `-5m,-1m,-30s,+30s,+1m,+5m` | Custom comma-separated +/- steps for the panel (`;` splits into multiple rows) |
+| `adjust_steps` | `-5m,-1m,-30s,+30s,+1m,+5m` | Custom +/- steps for the panel (see **Custom Adjust Buttons** below) |
+
+### Custom Adjust Buttons
+
+Both `adjust_steps` (panel) and `desktop_adjust_steps` (per desktop widget) use the same syntax:
+
+- **Separators:** `,` separates buttons in a row; `;` starts a new row.
+- **Format:** optional single `+` or `-` followed by integer seconds (e.g. `+45`, `-30`) or combinations of `h`, `m`, and `s` (e.g. `-5m`, `+1h30m`, `-1.5m`). Bare numbers are treated as seconds.
+- **Limits:** max `3` rows, max `8` buttons per row, max `±24h` (`86400s`) per button. Duplicate units (e.g. `+5m5m`), hex/scientific notation (`0x10`, `1e5`), double signs (`--5m`), and trailing text (`+5mfoo`) are rejected.
+- **Invalid entries:** Noctalia's settings UI has no plugin validator hook, so rejected tokens are shown in a compact error line beneath the buttons instead (valid buttons are formatted canonically, e.g. `+ 5M` → `+5m`). If no valid buttons remain, defaults are restored.
+- **Live updates:** Changing `adjust_steps` refreshes an already-open panel automatically.
 
 ---
 
