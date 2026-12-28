@@ -234,7 +234,7 @@ function M.tick()
                 "pomo",
                 tr("pomo.notif_title"),
                 tr("pomo.complete_body", { stage = slabel }),
-                tr("pomo.complete_label", { stage = slabel })
+                slabel
             )
 
             if not advance() then

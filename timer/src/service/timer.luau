@@ -114,7 +114,7 @@ function M.tick()
         if utils.now() >= tmr.endsAt then
             tmr.state = "DONE"
             tmr.remaining = 0
-            ring.alertFor("timer", tr("timer.notif_title"), tr("timer.done_body"), tr("tab.timer"))
+            ring.alertFor("timer", tr("timer.notif_title"), tr("timer.done_body"), tr("timer.done_body"))
         end
         M.publish()
     end

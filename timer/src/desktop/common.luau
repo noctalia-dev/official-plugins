@@ -4,8 +4,6 @@
 local M = {}
 
 M.tr = noctalia.tr
-M.WIDGET_WIDTH = 352
-M.WIDGET_HEIGHT = 198
 
 local BATCH_SIZE = 16
 local cmdNonce = 0
@@ -45,11 +43,11 @@ function M.ringBanner(ringing: any?)
         fill = "error/0.15",
         radius = 12,
         padding = 16,
-        width = M.WIDGET_WIDTH - 24,
-        height = M.WIDGET_HEIGHT - 24,
     }, {
-        ui.glyph({ name = "alarm", color = "error", size = 32 }),
-        ui.label({ text = title, fontSize = 18, fontWeight = "bold", color = "error", textAlign = "center" }),
+        ui.column({ gap = 4, align = "center" }, {
+            ui.glyph({ name = "alarm", color = "error", size = 32 }),
+            ui.label({ text = title, fontSize = 18, fontWeight = "bold", color = "error", textAlign = "center" }),
+        }),
         ui.button({
             key = "desk-ring-stop",
             glyph = "player-stop",
