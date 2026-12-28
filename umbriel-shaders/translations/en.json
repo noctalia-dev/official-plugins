@@ -88,6 +88,11 @@
     "remove": "Remove"
   },
   "error": {
+    "catalogue_json_size": "The catalogue exceeds the 8 MiB JSON size limit.",
+    "catalogue_json_depth": "The catalogue exceeds the JSON nesting limit of 64.",
+    "catalogue_json_at": "Invalid catalogue JSON at byte {byte}.",
+    "catalogue_json_value": "Invalid JSON value or a scalar larger than 8 KiB at byte {byte}.",
+    "catalogue_json_trailing": "Unexpected data after catalogue JSON at byte {byte}.",
     "duration": "Duration must be a whole number of milliseconds.",
     "download": "Download failed: {file}",
     "validate": "umbriel config validate failed.",

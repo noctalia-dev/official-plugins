@@ -270,7 +270,10 @@ function M.guardedWrite(configPath, target, newText, atomic, cb)
       end
       local message = table.concat(problems, "\n")
       if not restored then
-        message ..= "\n" .. noctalia.tr("error.restore", { path = target, error = tostring(restoreErr) })
+        message ..= "\n" .. noctalia.tr(
+          "error.restore",
+          { path = target, error = tostring(restoreErr) }
+        )
       end
       cb(false, message, not restored)
     end)
