@@ -80,7 +80,7 @@ noctalia msg plugin noctalia/timer:timer all ring stop
 - **Smart Auto** shows only the highest-priority active item, chosen by **Priority Order** (six fixed orderings of **T**imer, **S**topwatch, **P**omodoro; default `T > S > P`).
 - **Show All Active** lists every running item separated by bullets.
 - **Show time in bar** off gives a glyph-only widget in either mode.
-- **Hide when idle** hides the widget when no timer, stopwatch, or Pomodoro is active.
+- **Hide when idle** hides the widget when no timer, stopwatch, or Pomodoro is active. It stays visible while an alert rings or the next Pomodoro stage is waiting to start.
 - Clicking while an alert rings immediately stops the sound and opens the panel.
 
 ---
