@@ -57,7 +57,7 @@ local function isModeActive(k)
     if k == "timer" then
         return tmr.state == "RUNNING" or tmr.state == "PAUSED" or tmr.state == "DONE"
     elseif k == "pomo" then
-        return pomo.state == "RUNNING" or pomo.state == "PAUSED" or pomo.state == "DONE"
+        return pomo.state == "RUNNING" or pomo.state == "PAUSED" or pomo.state == "DONE" or pomo.waiting
     elseif k == "sw" then
         return sw.state == "RUNNING" or sw.state == "PAUSED"
     end

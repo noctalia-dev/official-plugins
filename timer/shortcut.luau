@@ -14,7 +14,7 @@ local ringing = nil
 
 local function render()
     local isRinging = type(ringing) == "table"
-    local isActive = tmr.state ~= "IDLE" or pomo.state ~= "IDLE" or sw.state ~= "IDLE"
+    local isActive = tmr.state ~= "IDLE" or pomo.state ~= "IDLE" or pomo.waiting or sw.state ~= "IDLE"
 
     shortcut.setLabel(isRinging and tr("bar.ringing") or tr("panel.title"))
     shortcut.setIcon(isRinging and "alarm" or "clock", "clock")

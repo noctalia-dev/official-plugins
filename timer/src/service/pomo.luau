@@ -13,6 +13,7 @@ M.pomo = {
     looping = false,
     autoStart = false,
     pendingAuto = false, -- next stage queued; starts once the pomodoro alert is dismissed
+    waiting = false, -- next stage is ready and waiting to be started manually
     flags = {},
     nextFlagId = 1,
     sessionsCompleted = 0,
@@ -100,6 +101,7 @@ end
 
 function M.reset()
     pomo.pendingAuto = false
+    pomo.waiting = false
     pomo.state = "IDLE"
     pomo.stageIdx = 1
     pomo.remaining = pomo.schedule[1] and pomo.schedule[1].duration or 0
@@ -109,6 +111,7 @@ end
 
 function M.resetStage()
     pomo.pendingAuto = false
+    pomo.waiting = false
     local stage = M.currentStage()
     pomo.remaining = stage and stage.duration or 0
     pomo.endsAt = 0
@@ -124,6 +127,7 @@ function M.publish()
     local r = liveRemaining()
     noctalia.state.set("timer.pomo", {
         state = pomo.state,
+        waiting = pomo.waiting,
         stageIdx = pomo.stageIdx,
         stageCount = #pomo.schedule,
         stageLabel = stageLabel(stage),
@@ -150,6 +154,7 @@ function M.start()
         end
         pomo.endsAt = utils.now() + pomo.remaining
         pomo.state = "RUNNING"
+        pomo.waiting = false
     end
 end
 
@@ -178,6 +183,7 @@ local function advance()
         pomo.stageIdx = 1
     else
         pomo.state = "DONE"
+        pomo.waiting = false
         pomo.remaining = 0
         pomo.endsAt = 0
         return false
@@ -189,6 +195,7 @@ function M.skip()
     pomo.pendingAuto = false
     if advance() then
         M.resetStage()
+        pomo.waiting = pomo.remaining > 0
     end
 end
 
@@ -217,6 +224,7 @@ function M.checkPending()
     if pomo.remaining > 0 then
         pomo.endsAt = utils.now() + pomo.remaining
         pomo.state = "RUNNING"
+        pomo.waiting = false
         M.publish()
     end
 end
@@ -246,6 +254,7 @@ function M.tick()
             pomo.remaining = nxt and nxt.duration or 0
             pomo.endsAt = 0
             pomo.state = "IDLE"
+            pomo.waiting = pomo.remaining > 0
             pomo.pendingAuto = pomo.autoStart and pomo.remaining > 0
             M.checkPending()
         end

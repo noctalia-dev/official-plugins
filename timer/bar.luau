@@ -48,7 +48,7 @@ local function getTimerData(mode)
             return { display = "00:00", glyph = "hourglass", color = "error" }
         end
     elseif mode == "pomo" then
-        if pomo.state == "RUNNING" or pomo.state == "PAUSED" then
+        if pomo.state == "RUNNING" or pomo.state == "PAUSED" or pomo.waiting then
             return {
                 display = pomo.display,
                 glyph = pomo.stageType == "work" and "brain" or "coffee",
@@ -95,6 +95,9 @@ local function render()
                 break
             end
         end
+    end
+    if not hasActiveItem and pomo.waiting then
+        hasActiveItem = true
     end
 
     barWidget.setVisible(not hideWhenIdle or hasActiveItem)
@@ -171,7 +174,7 @@ local function render()
     if tmr.state ~= "IDLE" then
         table.insert(tooltipRows, { key = tr("tab.timer"), value = tmr.display .. " (" .. stateLabel(tmr.state) .. ")" })
     end
-    if pomo.state ~= "IDLE" then
+    if pomo.state ~= "IDLE" or pomo.waiting then
         table.insert(tooltipRows, { key = tr("tab.pomodoro"), value = pomo.display .. " · " .. (pomo.stageLabel or "") })
     end
     if sw.state ~= "IDLE" then
