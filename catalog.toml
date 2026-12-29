@@ -111,8 +111,8 @@ tags = ["language", "launcher"]
 [[plugin]]
 id = "noctalia/timer"
 name = "Timer"
-version = "2.0.2"
-updated_at = 1798418870
+version = "2.1.0"
+updated_at = 1798583970
 added_at = 1781407877
 author = "noctalia"
 license = "MIT"
