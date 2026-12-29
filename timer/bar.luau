@@ -48,7 +48,7 @@ local function getTimerData(mode)
             return { display = "00:00", glyph = "hourglass", color = "error" }
         end
     elseif mode == "pomo" then
-        if pomo.state == "RUNNING" or pomo.state == "PAUSED" then
+        if pomo.state == "RUNNING" or pomo.state == "PAUSED" or pomo.waiting then
             return {
                 display = pomo.display,
                 glyph = pomo.stageType == "work" and "brain" or "coffee",
@@ -83,6 +83,11 @@ end
 local function render()
     local mode = noctalia.getConfig("bar_display_mode") or "smart"
     local showTime = noctalia.getConfig("show_time") ~= false
+    local hideWhenIdle = noctalia.getConfig("hide_when_idle") == true
+    local isRinging = type(ringing) == "table"
+    local isActive = tmr.state ~= "IDLE" or pomo.state ~= "IDLE" or pomo.waiting or sw.state ~= "IDLE"
+
+    barWidget.setVisible(not hideWhenIdle or isRinging or isActive)
 
     -- An active ring overrides everything: alarm bell + label, click to silence.
     if type(ringing) == "table" then
@@ -156,7 +161,7 @@ local function render()
     if tmr.state ~= "IDLE" then
         table.insert(tooltipRows, { key = tr("tab.timer"), value = tmr.display .. " (" .. stateLabel(tmr.state) .. ")" })
     end
-    if pomo.state ~= "IDLE" then
+    if pomo.state ~= "IDLE" or pomo.waiting then
         table.insert(tooltipRows, { key = tr("tab.pomodoro"), value = pomo.display .. " · " .. (pomo.stageLabel or "") })
     end
     if sw.state ~= "IDLE" then
@@ -214,5 +219,10 @@ function onClick()
     end
     noctalia.togglePanel(PANEL_ID)
 end
+
+sw = noctalia.state.get("timer.sw") or sw
+tmr = noctalia.state.get("timer.timer") or tmr
+pomo = noctalia.state.get("timer.pomo") or pomo
+ringing = noctalia.state.get("timer.ringing")
 
 render()

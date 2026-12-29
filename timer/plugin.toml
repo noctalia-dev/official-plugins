@@ -1,6 +1,6 @@
 id = "noctalia/timer"
 name = "Timer"
-version = "2.0.2"
+version = "2.1.0"
 plugin_api = 43
 author = "noctalia"
 license = "MIT"
@@ -48,6 +48,13 @@ entry = "bar.luau"
   label_key = "settings.show_time.label"
   description_key = "settings.show_time.description"
   default = true
+
+  [[widget.setting]]
+  key = "hide_when_idle"
+  type = "bool"
+  label_key = "settings.hide_when_idle.label"
+  description_key = "settings.hide_when_idle.description"
+  default = false
 
 # Alerts
 

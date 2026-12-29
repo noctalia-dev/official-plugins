@@ -118,6 +118,10 @@
       "sw": "Stopwatch",
       "timer": "Countdown Timer"
     },
+    "hide_when_idle": {
+      "description": "Hide the widget when no timer, stopwatch, or Pomodoro is active",
+      "label": "Hide when idle"
+    },
     "pomo_alert_mode": {
       "description": "Overrides the global alert for Pomodoro",
       "label": "Pomodoro Alert Override"
