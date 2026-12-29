@@ -20,6 +20,12 @@ M.pomo = {
 local pomo = M.pomo
 
 local cfgSnapshot = ""
+local VALID_STATES = { IDLE = true, PAUSED = true, RUNNING = true, DONE = true }
+
+local persist = function() end
+function M.setPersistCallback(cb)
+    persist = cb or function() end
+end
 
 local tr = noctalia.tr
 
@@ -93,6 +99,20 @@ local function liveRemaining()
     return pomo.remaining
 end
 
+function M.serialize()
+    return {
+        state = pomo.state,
+        scheduleKey = cfgSnapshot,
+        stageIdx = pomo.stageIdx,
+        remaining = pomo.state == "RUNNING" and liveRemaining() or pomo.remaining,
+        endsAt = pomo.endsAt,
+        looping = pomo.looping,
+        flags = pomo.flags,
+        nextFlagId = pomo.nextFlagId,
+        sessionsCompleted = pomo.sessionsCompleted,
+    }
+end
+
 function M.clearFlags()
     pomo.flags = {}
     pomo.nextFlagId = 1
@@ -105,6 +125,7 @@ function M.reset()
     pomo.remaining = pomo.schedule[1] and pomo.schedule[1].duration or 0
     pomo.endsAt = 0
     pomo.sessionsCompleted = 0
+    persist()
 end
 
 function M.resetStage()
@@ -113,10 +134,12 @@ function M.resetStage()
     pomo.remaining = stage and stage.duration or 0
     pomo.endsAt = 0
     pomo.state = "IDLE"
+    persist()
 end
 
 function M.toggleLoop()
     pomo.looping = not pomo.looping
+    persist()
 end
 
 function M.publish()
@@ -150,6 +173,7 @@ function M.start()
         end
         pomo.endsAt = utils.now() + pomo.remaining
         pomo.state = "RUNNING"
+        persist()
     end
 end
 
@@ -157,15 +181,24 @@ function M.pause()
     if pomo.state == "RUNNING" then
         pomo.remaining = liveRemaining()
         pomo.state = "PAUSED"
+        persist()
     end
 end
 
 function M.adjust(delta)
     if pomo.state == "RUNNING" then
-        local r = math.min(utils.MAX_SECONDS, math.max(0, liveRemaining() + delta))
-        pomo.endsAt = utils.now() + r
+        local old = liveRemaining()
+        local r = math.min(utils.MAX_SECONDS, math.max(0, old + delta))
+        if r ~= old then
+            pomo.endsAt = utils.now() + r
+            persist()
+        end
     elseif pomo.state == "IDLE" or pomo.state == "PAUSED" then
-        pomo.remaining = math.min(utils.MAX_SECONDS, math.max(0, pomo.remaining + delta))
+        local r = math.min(utils.MAX_SECONDS, math.max(0, pomo.remaining + delta))
+        if r ~= pomo.remaining then
+            pomo.remaining = r
+            persist()
+        end
     end
 end
 
@@ -189,36 +222,45 @@ function M.skip()
     pomo.pendingAuto = false
     if advance() then
         M.resetStage()
+    else
+        persist()
     end
 end
 
 function M.flag(name)
     local r = liveRemaining()
-    flags.add(pomo, name, {
+    if flags.add(pomo, name, {
         remaining = r,
         stageLabel = stageLabel(M.currentStage()),
         display = utils.fmtTime(r),
-    })
+    }) then
+        persist()
+    end
 end
 
 function M.renameFlag(id, newName)
-    flags.rename(pomo, id, newName)
+    if flags.rename(pomo, id, newName) then
+        persist()
+    end
 end
 
 -- Auto-start waits for the pomodoro alert to be dismissed (or time out).
 function M.checkPending()
     if not pomo.pendingAuto or pomo.state ~= "IDLE" then
-        return
+        return false
     end
     if ring.isActive() and ring.getMode() == "pomo" then
-        return
+        return false
     end
     pomo.pendingAuto = false
     if pomo.remaining > 0 then
         pomo.endsAt = utils.now() + pomo.remaining
         pomo.state = "RUNNING"
+        persist()
         M.publish()
+        return true
     end
+    return false
 end
 
 function M.tick()
@@ -238,6 +280,7 @@ function M.tick()
             )
 
             if not advance() then
+                persist()
                 M.publish()
                 return
             end
@@ -247,16 +290,112 @@ function M.tick()
             pomo.endsAt = 0
             pomo.state = "IDLE"
             pomo.pendingAuto = pomo.autoStart and pomo.remaining > 0
-            M.checkPending()
+            if not M.checkPending() then
+                persist()
+            end
         end
         M.publish()
     end
 end
 
-function M.load()
+function M.load(saved)
     pomo.schedule = M.buildFromConfig()
     pomo.stageIdx = 1
     pomo.remaining = pomo.schedule[1] and pomo.schedule[1].duration or 0
+    pomo.endsAt = 0
+    pomo.state = "IDLE"
+    pomo.pendingAuto = false
+    pomo.sessionsCompleted = 0
+    M.clearFlags()
+
+    if type(saved) ~= "table" or type(saved.pomodoro) ~= "table" then
+        return false
+    end
+    local d = saved.pomodoro
+    pomo.looping = d.looping == true
+
+    -- Reset cleanly if schedule settings changed while Noctalia was stopped.
+    if type(d.scheduleKey) ~= "string" or d.scheduleKey ~= cfgSnapshot then
+        return true
+    end
+    local idx = tonumber(d.stageIdx)
+    if not idx or idx ~= math.floor(idx) or idx < 1 or idx > #pomo.schedule then
+        return true
+    end
+
+    pomo.stageIdx = idx
+    pomo.sessionsCompleted = math.max(0, math.floor(tonumber(d.sessionsCompleted) or 0))
+    pomo.flags, pomo.nextFlagId = flags.sanitize(d.flags, d.nextFlagId)
+
+    local state = VALID_STATES[d.state] and d.state or "IDLE"
+    local remaining = math.min(utils.MAX_SECONDS, math.max(0, math.floor(tonumber(d.remaining) or 0)))
+    local endsAt = math.floor(tonumber(d.endsAt) or 0)
+    local changed = false
+
+    if state == "RUNNING" then
+        local now = utils.now()
+        if endsAt > now then
+            pomo.state = "RUNNING"
+            pomo.endsAt = endsAt
+            pomo.remaining = math.min(utils.MAX_SECONDS, endsAt - now)
+        elseif endsAt > 0 then
+            local stage = M.currentStage()
+            local slabel = stageLabel(stage)
+            if stage and stage.type == "work" then
+                pomo.sessionsCompleted += 1
+            end
+            local missed = utils.isMissed(endsAt, now)
+            if missed then
+                noctalia.notifyError(tr("pomo.missed_title"), tr("pomo.missed_body", { stage = slabel }))
+            else
+                ring.alertFor(
+                    "pomo",
+                    tr("pomo.notif_title"),
+                    tr("pomo.complete_body", { stage = slabel }),
+                    slabel
+                )
+            end
+            if advance() then
+                local nxt = M.currentStage()
+                pomo.remaining = nxt and nxt.duration or 0
+                pomo.endsAt = 0
+                pomo.state = "IDLE"
+                pomo.pendingAuto = (not missed) and pomo.autoStart and pomo.remaining > 0
+                if pomo.pendingAuto then
+                    M.checkPending()
+                end
+            elseif missed then
+                M.reset()
+            end
+            changed = true
+        else
+            M.resetStage()
+            changed = true
+        end
+    elseif state == "PAUSED" then
+        if remaining > 0 then
+            pomo.state = "PAUSED"
+            pomo.remaining = remaining
+            pomo.endsAt = 0
+        else
+            M.resetStage()
+            changed = true
+        end
+    elseif state == "DONE" then
+        M.reset()
+        changed = true
+    else
+        pomo.state = "IDLE"
+        pomo.endsAt = 0
+        if remaining > 0 then
+            pomo.remaining = remaining
+        else
+            local stage = M.currentStage()
+            pomo.remaining = stage and stage.duration or 0
+            changed = true
+        end
+    end
+    return changed
 end
 
 -- Called for every plugin setting change. Only a change to the schedule

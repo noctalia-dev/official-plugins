@@ -60,6 +60,8 @@
   "pomo": {
     "complete_body": "{stage} complete!",
     "loop": "Loop",
+    "missed_body": "{stage} expired while stopped",
+    "missed_title": "Missed pomodoro",
     "notif_title": "Pomodoro",
     "reset_all": "Reset All",
     "skip": "Skip",
@@ -203,6 +205,8 @@
   "timer": {
     "done_body": "Time's up!",
     "input_placeholder": "e.g. 2500 \u2192 25:00  or  1:30:00",
+    "missed_body": "Timer expired while stopped",
+    "missed_title": "Missed timer",
     "notif_title": "⏰ Timer",
     "set_label": "Set duration"
   },

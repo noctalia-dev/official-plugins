@@ -17,10 +17,8 @@ local VALID_TABS = { alarms = true, stopwatch = true, timer = true, pomodoro = t
 local lastTab = "stopwatch"
 
 local function persistData()
-    store.persist(alarmsMod.alarms, lastTab)
+    store.persist(alarmsMod.alarms, lastTab, tmr.serialize(), sw.serialize(), pomoMod.serialize())
 end
-
-alarmsMod.setPersistCallback(persistData)
 
 local function stopRingFor(mode)
     if ring.isActive() and ring.getMode() == mode then
@@ -163,12 +161,22 @@ function update()
 end
 
 local saved = store.loadData()
+ring.load()
 alarmsMod.load(saved)
 if type(saved) == "table" and type(saved.lastTab) == "string" and VALID_TABS[saved.lastTab] then
     lastTab = saved.lastTab
 end
-pomoMod.load()
-ring.load()
+local swChanged = sw.load(saved)
+local tmrChanged = tmr.load(saved)
+local pomoChanged = pomoMod.load(saved)
+if swChanged or tmrChanged or pomoChanged then
+    persistData()
+end
+
+alarmsMod.setPersistCallback(persistData)
+tmr.setPersistCallback(persistData)
+sw.setPersistCallback(persistData)
+pomoMod.setPersistCallback(persistData)
 
 -- Publish initial state so panel/widget have data on first open.
 sw.publish()

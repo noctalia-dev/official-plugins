@@ -158,8 +158,7 @@ function M.tick()
         if a.enabled and a.nextFire ~= nil and t >= a.nextFire then
             -- Found long after its time (machine asleep or shell off): report it
             -- instead of ringing at a random moment. 0 minutes means always ring.
-            local graceMin = tonumber(noctalia.getConfig("alarm_missed_grace")) or 10
-            if graceMin > 0 and t - a.nextFire > graceMin * 60 then
+            if utils.isMissed(a.nextFire, t) then
                 noctalia.notifyError(tr("alarm.missed_title"), string.format("%s (%02d:%02d)", a.label, a.hh, a.mm))
             else
                 ring.alertFor("alarm", tr("alarm.notif_title"), a.label, a.label)
