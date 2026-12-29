@@ -111,8 +111,8 @@ tags = ["language", "launcher"]
 [[plugin]]
 id = "noctalia/timer"
 name = "Timer"
-version = "2.0.1"
-updated_at = 1798023229
+version = "2.0.2"
+updated_at = 1798418870
 added_at = 1781407877
 author = "noctalia"
 license = "MIT"
@@ -136,8 +136,8 @@ rev = "48beb7c3ed4e3b0065c57097237f2525bcb89cd8"
 [[plugin]]
 id = "noctalia/wallhaven"
 name = "Wallhaven"
-version = "1.6.0"
-updated_at = 1796146357
+version = "1.6.1"
+updated_at = 1798418833
 added_at = 1782324517
 author = "noctalia"
 license = "MIT"
@@ -361,8 +361,8 @@ tags = ["music", "media", "desktop", "bar"]
 [[plugin]]
 id = "barrulus/umbriel-shaders"
 name = "Umbriel Shaders"
-version = "0.7.0"
-updated_at = 1795555466
+version = "0.7.1"
+updated_at = 1798418772
 added_at = 1795555466
 author = "Barrulus"
 license = "MIT"

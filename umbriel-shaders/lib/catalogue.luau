@@ -1,6 +1,9 @@
 -- SPDX-License-Identifier: MIT
 -- The published community catalogue: fetch, cache, index, search, resolve.
 local Slots = require("./slots.luau")
+local Json = require("./json.luau")
+local Work = require("./work.luau")
+local Files = require("./files.luau")
 
 local M = {}
 
@@ -15,7 +18,7 @@ local function safe(path)
     and not path:find("..", 1, true)
 end
 
-local function allSafe(paths)
+local function allSafe(paths, pause)
   if paths == nil then
     return true
   end
@@ -23,6 +26,7 @@ local function allSafe(paths)
     return false
   end
   for _, path in ipairs(paths) do
+    pause()
     if not safe(path) then
       return false
     end
@@ -47,8 +51,9 @@ local function validKey(key)
   return true
 end
 
-local function validSettings(settings)
+local function validSettings(settings, pause)
   for key, value in pairs(settings) do
+    pause()
     local t = type(value)
     if not validKey(key) or (t ~= "string" and t ~= "number" and t ~= "boolean") then
       return false
@@ -64,26 +69,27 @@ local function hasEntryFields(effect)
     and type(effect.preset) == "string"
 end
 
-local function isListable(effect)
+local function isListable(effect, pause)
   local activation = effect.activation
   return effect.role == "effect"
     and type(effect.uses) == "table"
     and type(activation) == "table"
     and type(activation.include) == "table"
     and type(activation.settings) == "table"
-    and validSettings(activation.settings)
+    and validSettings(activation.settings, pause)
     and (effect.dependencies == nil or type(effect.dependencies) == "table")
 end
 
-local function isFamily(family)
+local function isFamily(family, pause)
   return type(family) == "table"
     and type(family.name) == "string"
     and type(family.activation) == "table"
     and type(family.activation.settings) == "table"
-    and validSettings(family.activation.settings)
+    and validSettings(family.activation.settings, pause)
 end
 
-function M.index(data)
+function M.index(data, pause)
+  pause = pause or function() end
   if type(data) ~= "table" or data.schema_version ~= 1 or type(data.effects) ~= "table" then
     return nil, noctalia.tr("error.catalogue")
   end
@@ -93,15 +99,18 @@ function M.index(data)
   end
   local cat = { revision = revision, effects = {}, byId = {}, byPreset = {}, families = {} }
   for _, effect in ipairs(data.effects) do
+    pause()
     local usable = hasEntryFields(effect)
     if usable then
       local image = type(effect.preview) == "table" and effect.preview.image or nil
       local include = type(effect.activation) == "table" and effect.activation.include or nil
-      usable = allSafe(effect.install_files) and allSafe(include) and (image == nil or safe(image))
+      usable = allSafe(effect.install_files, pause)
+        and allSafe(include, pause)
+        and (image == nil or safe(image))
     end
     if usable then
       cat.byId[effect.id] = effect
-      if isListable(effect) then
+      if isListable(effect, pause) then
         table.insert(cat.effects, effect)
       end
     end
@@ -109,8 +118,10 @@ function M.index(data)
   -- An effect is only offered when every dependency it names is indexed.
   local listed = {}
   for _, effect in ipairs(cat.effects) do
+    pause()
     local complete = true
     for _, depId in ipairs(effect.dependencies or {}) do
+      pause()
       if cat.byId[depId] == nil then
         complete = false
       end
@@ -122,15 +133,17 @@ function M.index(data)
   cat.effects = listed
   -- Families select members by preset; only offer effects that can be applied.
   for _, effect in ipairs(listed) do
+    pause()
     cat.byPreset[effect.preset] = effect
   end
-  table.sort(cat.effects, byName)
+  Work.sort(cat.effects, byName, pause)
   for _, family in ipairs(type(data.families) == "table" and data.families or {}) do
-    if isFamily(family) then
+    pause()
+    if isFamily(family, pause) then
       table.insert(cat.families, family)
     end
   end
-  table.sort(cat.families, byName)
+  Work.sort(cat.families, byName, pause)
   return cat
 end
 
@@ -226,12 +239,24 @@ local function cachePath(dataDir)
   return dataDir .. "/catalogue.json"
 end
 
-function M.readCache(dataDir)
-  local raw = noctalia.readFile(cachePath(dataDir))
-  if not raw then
-    return nil
+-- Both network responses and cached catalogues use this bounded worker.
+function M.load(raw)
+  return Work.new(function(pause)
+    return M.index(Json.decode(raw, pause), pause)
+  end)
+end
+
+function M.readCache(dataDir, cb)
+  local started = noctalia.readFileAsync(cachePath(dataDir), function(ok, raw)
+    cb(ok and raw or nil)
+  end)
+  if not started then
+    cb(nil)
   end
-  return (M.index(noctalia.json.decode(raw)))
+end
+
+function M.writeCache(dataDir, raw)
+  return Files.writeAtomic(cachePath(dataDir), raw)
 end
 
 function M.isStale(dataDir)
@@ -239,19 +264,13 @@ function M.isStale(dataDir)
   return not info or os.time() - info.mtime > M.maxAgeSeconds
 end
 
-function M.fetch(dataDir, cb)
+function M.fetch(cb)
   local started = noctalia.http({ url = M.url }, function(response)
     if not response.ok or response.status ~= 200 then
       cb(nil, "HTTP " .. tostring(response.status))
       return
     end
-    local cat, err = M.index(noctalia.json.decode(response.body))
-    if not cat then
-      cb(nil, err)
-      return
-    end
-    noctalia.writeFile(cachePath(dataDir), response.body)
-    cb(cat)
+    cb(response.body)
   end)
   if not started then
     cb(nil, noctalia.tr("error.request"))

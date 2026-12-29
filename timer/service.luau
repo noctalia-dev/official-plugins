@@ -178,8 +178,11 @@ alarmsMod.publish()
 ring.publish()
 noctalia.state.set("timer.last_tab", lastTab)
 
+local cfgRev = 0
 function onConfigChanged()
     pomoMod.onConfigChanged()
+    cfgRev += 1
+    noctalia.state.set("timer.cfg_rev", cfgRev)
 end
 
 function onExit(_signal, _reason)

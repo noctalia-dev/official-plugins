@@ -1171,6 +1171,7 @@ openPreview = function(id)
         then { "magick", "identify", "-format", "%w %h", dest }
         else { "identify", "-format", "%w %h", dest }
       if magick == nil then
+        render() -- show Apply; only the size check needs ImageMagick
         return
       end
       noctalia.runAsync(identifyCommand, function(res)

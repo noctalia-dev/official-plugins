@@ -15,8 +15,12 @@ local common = require("./src/desktop/common.luau")
 
 local mode = noctalia.getConfig("mode") or "timer"
 local color = noctalia.getConfig("color") or "primary"
+local showHeader = noctalia.getConfig("show_header") ~= false
 local showProgress = noctalia.getConfig("show_progress") ~= false
 local showFlags = noctalia.getConfig("show_flags") == true
+local showAdjust = noctalia.getConfig("show_adjust") ~= false
+local adjustSteps = noctalia.getConfig("desktop_adjust_steps")
+local showControls = noctalia.getConfig("show_controls") ~= false
 local showDots = noctalia.getConfig("show_dots") ~= false
 
 local tmr = { state = "IDLE", remaining = 0, duration = 0, display = "00:00", flags = {} }
@@ -90,16 +94,31 @@ local function render()
     if showRing then
         tree = common.ringBanner(ringing)
     elseif resolvedMode == "stopwatch" or resolvedMode == "sw" then
-        tree = desktopSw.render(sw, { color = color, showFlags = showFlags })
+        tree = desktopSw.render(sw, { color = color, showHeader = showHeader, showFlags = showFlags, showControls = showControls })
     elseif resolvedMode == "pomodoro" or resolvedMode == "pomo" then
-        tree = desktopPomo.render(pomo, ringing, { color = color, showProgress = showProgress, showDots = showDots })
+        tree = desktopPomo.render(pomo, ringing, {
+            color = color,
+            showHeader = showHeader,
+            showProgress = showProgress,
+            showAdjust = showAdjust,
+            adjustSteps = adjustSteps,
+            showControls = showControls,
+            showDots = showDots,
+        })
     else
-        tree = desktopTimer.render(tmr, ringing, { color = color, showProgress = showProgress, showFlags = showFlags })
+        tree = desktopTimer.render(tmr, ringing, {
+            color = color,
+            showHeader = showHeader,
+            showProgress = showProgress,
+            showFlags = showFlags,
+            showAdjust = showAdjust,
+            adjustSteps = adjustSteps,
+            showControls = showControls,
+        })
     end
 
     desktopWidget.render(ui.column({
-        width = common.WIDGET_WIDTH,
-        height = common.WIDGET_HEIGHT,
+        padding = 12,
         align = "center",
         justify = "center",
     }, { tree }))
