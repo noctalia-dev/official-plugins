@@ -9,7 +9,6 @@ local tr = noctalia.tr
 local sw = { state = "IDLE", display = "00:00" }
 local tmr = { state = "IDLE", display = "00:00" }
 local pomo = { state = "IDLE", display = "25:00", stageType = "work", stageLabel = tr("pomo.stage.work") }
-
 local ringing = nil -- { mode, label, since } while an alert is ringing
 
 local DEFAULT_ORDER = "timer,sw,pomo"
@@ -230,5 +229,10 @@ function onClick()
     end
     noctalia.togglePanel(PANEL_ID)
 end
+
+sw = noctalia.state.get("timer.sw") or sw
+tmr = noctalia.state.get("timer.timer") or tmr
+pomo = noctalia.state.get("timer.pomo") or pomo
+ringing = noctalia.state.get("timer.ringing")
 
 render()
