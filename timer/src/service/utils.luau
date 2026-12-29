@@ -39,4 +39,9 @@ function M.fmtCountdown(seconds)
     return string.format("%dm", minutes)
 end
 
+function M.isMissed(target, now)
+    local graceMin = tonumber(noctalia.getConfig("alarm_missed_grace")) or 10
+    return graceMin > 0 and (now - target) > graceMin * 60
+end
+
 return M

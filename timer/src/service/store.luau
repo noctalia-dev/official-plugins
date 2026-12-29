@@ -26,12 +26,18 @@ function M.loadData()
     return type(decoded) == "table" and decoded or nil
 end
 
-function M.persist(alarms, lastTab)
+function M.persist(alarms, lastTab, timerData, stopwatchData, pomoData)
     local path = dataPath()
     if path == nil then
         return
     end
-    local encoded = noctalia.json.encode({ alarms = alarms, lastTab = lastTab }, true)
+    local encoded = noctalia.json.encode({
+        alarms = alarms,
+        lastTab = lastTab,
+        timer = timerData,
+        stopwatch = stopwatchData,
+        pomodoro = pomoData,
+    }, true)
     if encoded then
         noctalia.writeFile(path, encoded)
     end
