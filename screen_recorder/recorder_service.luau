@@ -12,6 +12,7 @@ noctalia.setUpdateInterval(250)
 
 local CHECK_TICKS = 8 -- 8 * 250ms = 2s between process checks
 local PENDING_TICKS = 8
+local STOPPING_TICKS = 16 -- 4s, past the SIGKILL that follows a stop after 3s
 
 local state = "idle" -- idle | pending | recording | replay_pending | replaying
 local RECORDING_STATES = { "recording", "pending" }
@@ -23,6 +24,9 @@ local tickCount = 0
 -- check interval from here, so a process check already in flight at start
 -- (or the next periodic one, up to 2s away) cannot decide on its own.
 local pendingSince = 0
+-- tickCount when the last stop was requested. The recorder keeps running while it
+-- finalizes the file, and must not be adopted as an external one in that time.
+local stoppingSince = -STOPPING_TICKS
 local checkedAvailability = false
 local processCheckPending = false
 local stateGeneration = 0
@@ -576,6 +580,7 @@ local function stopRecording()
 
     log("stopping recording (user request)")
     signalRecorder("INT", false, true)
+    stoppingSince = tickCount
 
     if state == "recording" then
         notifyRecordingSavedIfPresent()
@@ -636,6 +641,7 @@ local function stopReplay()
 
     log("stopping replay buffer (user request)")
     signalRecorder("INT", true, true)
+    stoppingSince = tickCount
 
     setState("idle")
     noctalia.notify(noctalia.tr("notify.replay-stopped"))
@@ -722,7 +728,7 @@ local function checkProcessState(processState)
             noctalia.notify(noctalia.tr("notify.replay-stopped"))
         end
     elseif state == "idle" then
-        if processState ~= nil then
+        if processState ~= nil and tickCount - stoppingSince >= STOPPING_TICKS then
             log(`adopted externally-started gpu-screen-recorder ({processState})`)
             setState(processState)
         end
