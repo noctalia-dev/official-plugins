@@ -1000,6 +1000,10 @@ declare barWidget: {
   setFont: (family: string, baseline: string?) -> (),
   setColor: (role: string, mode: string?) -> (),
   setGlyphColor: (role: string, mode: string?) -> (),
+  -- Replaces this widget's configured capsule_fill (role or #RRGGBB); nil restores it.
+  setCapsuleFill: (color: string?) -> (),
+  -- True when the widget sits in a capsule of its own (capsule enabled, not in a capsule group).
+  hasCapsule: () -> boolean,
   isVertical: () -> boolean,
   -- Connector of the output this widget instance's bar is on; per-instance, unlike
   -- noctalia.focusedOutputName(). nil when unknown.
