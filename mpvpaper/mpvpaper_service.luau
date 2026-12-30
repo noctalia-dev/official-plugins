@@ -1,8 +1,6 @@
 --!nonstrict
 -- Video wallpaper - headless service.
 -- This service handles active video wallpaper assignments and lifecycle.
--- Note: Noctalia plugin scripts run in an isolated sandbox without `require`.
--- Therefore, all logic (IPC, state management) must reside here.
 -- In addition to single-video wallpapers, this service also drives per-output
 -- directory slideshows: when a slideshow interval is set, it builds a playlist
 -- from all videos in the chosen directory and tracks which file mpv is
@@ -10,6 +8,7 @@
 -- frames to match.
 
 noctalia.setUpdateInterval(1000)
+local pausePolicy = require("./pause_policy.luau")
 
 -- ==============================================================================
 -- ── PATHS AND STATE ────────────────────────────────────────────────────────
@@ -24,7 +23,8 @@ local assignments = {}      -- Map of connector -> video path ("*" for all outpu
 local lastAssignments = {}  -- Map of connector -> video path last applied (feeds IPC "reapply")
 local launchedAsSystemd = {} -- Map of connector -> boolean (true if launched as systemd)
 local lastPresent = {}      -- Map of connector -> true (monitors seen last tick)
-local isPaused = {}         -- Map of connector -> true (paused monitors)
+local isPaused = {}         -- Manual pause requested by the picker or IPC
+local renderers = {}        -- Per-connector process state for manual and automatic pause
 local currentPath = {}      -- Map of connector -> file mpv is actually showing right now (slideshow only)
 local available = false     -- Is mpvpaper binary installed?
 local mpvpaperSupportsAutoMode = false -- resolved at boot, before any launch
@@ -178,6 +178,7 @@ local function normalizedAutoPauseMode()
 end
 
 local function autoPauseFlag()
+  if pausePolicy.usesNiri then return "" end
   local mode = normalizedAutoPauseMode()
   if mode == "off" then return "" end
 
@@ -376,6 +377,33 @@ end
 -- ── PROCESS MANAGEMENT ─────────────────────────────────────────────────────
 -- ==============================================================================
 
+local function syncPauses()
+  local outputs = noctalia.outputs()
+  local covered = pausePolicy.coveredOutputs(normalizedAutoPauseMode(), outputs)
+  local allCovered = #outputs > 0
+  for _, output in ipairs(outputs) do
+    if not covered[output.name] then allCovered = false end
+  end
+
+  local powerPaused = pausePolicy.powerPaused()
+  for connector, renderer in pairs(renderers) do
+    local frozen = not not (isPaused[connector] or powerPaused or covered[connector]
+      or (connector == "*" and allCovered))
+    if renderer.ready and not renderer.pending and renderer.frozen ~= frozen then
+      local cmd
+      if launchedAsSystemd[connector] then
+        cmd = "systemctl --user " .. (frozen and "freeze " or "thaw ") .. shellQuote(unitNameFor(connector))
+      else
+        cmd = "pkill " .. (frozen and "-STOP" or "-CONT") .. " -f -- " .. pkillPattern(connector)
+      end
+      renderer.pending = noctalia.runAsync(cmd, function(result)
+        renderer.pending = false
+        if result.exitCode == 0 then renderer.frozen = frozen end
+      end, 2000)
+    end
+  end
+end
+
 -- Kills the mpvpaper process.
 -- Note on pkill: The sandboxed noctalia.runAsync API does not return PIDs. Thus,
 -- without systemd, matching by command line via pkill is the only reliable way to terminate it.
@@ -385,20 +413,13 @@ local function killMpvpaper(connector, callback, signal)
   local pattern = pkillPattern(connector)
   if launchedAsSystemd[connector] then
     local unitName = unitNameFor(connector)
-    if isPaused[connector] then
-      -- A frozen cgroup ignores SIGTERM. We must thaw it right before stopping.
-      killCmd = "systemctl --user thaw " .. shellQuote(unitName) .. " ; systemctl --user stop " .. shellQuote(unitName)
-    else
-      killCmd = "systemctl --user stop " .. shellQuote(unitName)
-    end
-  elseif isPaused[connector] then
-    -- A SIGSTOP'd process ignores SIGTERM. We must resume it right before killing.
-    killCmd = "pkill -CONT -f -- " .. pattern .. " ; pkill -" .. sig .. " -f -- " .. pattern
+    killCmd = "systemctl --user thaw " .. shellQuote(unitName) .. " ; systemctl --user stop " .. shellQuote(unitName)
   else
-    killCmd = "pkill -" .. sig .. " -f -- " .. pattern
+    -- SIGTERM is delivered when the process resumes, including after a service reload.
+    killCmd = "pkill -" .. sig .. " -f -- " .. pattern .. " ; pkill -CONT -f -- " .. pattern
   end
 
-  isPaused[connector] = false
+  renderers[connector] = nil
   currentPath[connector] = nil
 
   if callback then
@@ -423,7 +444,9 @@ local function startMpvpaper(connector, path)
     end)
   end
 
+  local renderer = { frozen = false }
   killMpvpaper(connector, function()
+    if renderers[connector] ~= renderer then return end
     launchedAsSystemd[connector] = cfg("run_as_systemd")
     persist()
     local flags = mpvpaperFlags()
@@ -448,9 +471,13 @@ local function startMpvpaper(connector, path)
     -- Run mpvpaper in background
     noctalia.runAsync("exec " .. cmd .. " >/dev/null 2>&1 &", function() end)
     noctalia.runAsync("sleep 0.8", function()
+      if renderers[connector] ~= renderer then return end
       forEachOutput(connector, function(name) noctalia.setWallpaperEnabled(name, false) end)
+      renderer.ready = true
+      syncPauses()
     end)
   end)
+  renderers[connector] = renderer
 end
 
 -- ==============================================================================
@@ -458,25 +485,13 @@ end
 -- ==============================================================================
 
 local function freezeMpvpaper(connector)
-  isPaused[connector] = true
-  if cfg("run_as_systemd") then
-    local unitName = unitNameFor(connector)
-    noctalia.runAsync("systemctl --user freeze " .. shellQuote(unitName))
-  else
-    -- Send SIGSTOP to freeze the process in place, preserving the last frame on screen.
-    noctalia.runAsync("pkill -STOP -f -- " .. pkillPattern(connector))
-  end
+  if assignments[connector] then isPaused[connector] = true end
+  syncPauses()
 end
 
 local function thawMpvpaper(connector)
-  isPaused[connector] = false
-  if cfg("run_as_systemd") then
-    local unitName = unitNameFor(connector)
-    noctalia.runAsync("systemctl --user thaw " .. shellQuote(unitName))
-  else
-    -- Send SIGCONT to resume the frozen process.
-    noctalia.runAsync("pkill -CONT -f -- " .. pkillPattern(connector))
-  end
+  isPaused[connector] = nil
+  syncPauses()
 end
 
 local function toggleMpvpaper(connector)
@@ -509,6 +524,7 @@ local function clearVideo(connector)
   snapshotAssignments()
   local path = assignments[connector]
   assignments[connector] = nil
+  isPaused[connector] = nil
   persist()
 
   killMpvpaper(connector, function()
@@ -587,10 +603,17 @@ function update()
     applyAll()
   end
 
+  if next(assignments) == nil then return end
+  pausePolicy.pollPower()
+  syncPauses()
+
   if not slideshowInterval() then return end
   if not ensureSocatChecked() then return end
   for connector in pairs(assignments) do
-    refreshCurrentFile(connector)
+    local renderer = renderers[connector]
+    if renderer and renderer.ready and not renderer.frozen and not renderer.pending then
+      refreshCurrentFile(connector)
+    end
   end
 end
 
@@ -648,6 +671,7 @@ function onIpc(event, payload)
       end)
     end
     assignments = {}
+    isPaused = {}
     persist()
     publish()
 
@@ -754,5 +778,10 @@ noctalia.state.set("slideshowOverride", slideshowOverride)
 -- new configuration (including slideshow interval changes coming from the
 -- slider).
 function onConfigChanged(key, value)
+  if key == "pause_on_battery" or key == "pause_on_power_saver" then
+    pausePolicy.refreshPower()
+    return
+  end
+  if key == "auto_pause" and pausePolicy.usesNiri then return end
   applyAll()
 end

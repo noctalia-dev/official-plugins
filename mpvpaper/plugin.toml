@@ -10,8 +10,8 @@
 
 id = "noctalia/mpvpaper"
 name = "Video Wallpaper"
-version = "1.2.2"
-plugin_api = 43
+version = "1.2.3"
+plugin_api = 54
 author = "noctalia"
 license = "MIT"
 dependencies = ["mpvpaper", "mpv"]
@@ -50,6 +50,20 @@ options = [
   { value = "max", label_key = "settings.auto_pause.options.max" },
   { value = "full", label_key = "settings.auto_pause.options.full" },
 ]
+
+[[setting]]
+key = "pause_on_battery"
+type = "bool"
+label_key = "settings.pause_on_battery.label"
+description_key = "settings.pause_on_battery.description"
+default = false
+
+[[setting]]
+key = "pause_on_power_saver"
+type = "bool"
+label_key = "settings.pause_on_power_saver.label"
+description_key = "settings.pause_on_power_saver.description"
+default = false
 
 [[setting]]
 key = "mpv_options"
