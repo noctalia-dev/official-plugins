@@ -1,5 +1,5 @@
 --!strict
--- Type definitions for the Noctalia plugin API (plugin_api 59).
+-- Type definitions for the Noctalia plugin API (plugin_api 63).
 --
 -- luau-lsp *definition file*: it declares the host-injected globals (noctalia.*,
 -- barWidget.*, shortcut.*, launcher.*, desktopWidget.*, panel.*, layer.*, ui.*) so authors
@@ -545,6 +545,8 @@ export type UiBoxProps = {
 -- ui.label. Unset text props inherit the host defaults (in a bar, the bar's or widget's
 -- font_family/font_weight and scale). fontFamily needs noctalia.loadFont first.
 -- baseline "pictographic" centers art/icon fonts anchored at the ink top.
+-- highlight uses the same matcher as noctalia.fuzzyScore; literal occurrences are all
+-- highlighted, non-literal patterns fall back to the fuzzy positions.
 export type UiLabelProps = {
   key: string?,
   width: number?,
@@ -562,6 +564,9 @@ export type UiLabelProps = {
   maxLines: number?,
   textAlign: ("start" | "center" | "end")?,
   shadow: boolean?, -- desktop-widget text shadow (API 51)
+  highlight: string?, -- fuzzy match pattern; every literal occurrence is highlighted (API 63)
+  highlightColor: UiColor?, -- defaults to color (API 63)
+  highlightWeight: ("thin" | "light" | "normal" | "medium" | "semibold" | "bold" | "heavy")?, -- defaults to "bold" (API 63)
 }
 
 -- ui.fillLabel (API 51). One line (ellipsized at the end) with a progressive color fill.
