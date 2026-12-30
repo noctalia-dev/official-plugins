@@ -81,6 +81,10 @@
       "description": "Show the microphone icon beside the lyrics. Vertical bars always show the icon.",
       "label": "Show Icon"
     },
+    "track_fallback": {
+      "description": "Show track information while lyrics are loading or when none are available",
+      "label": "Track Info Fallback"
+    },
     "width": {
       "description": "Width of the lyric rows in pixels",
       "label": "Width"
